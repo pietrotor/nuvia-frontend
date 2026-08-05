@@ -4,7 +4,7 @@ import Cookies from 'js-cookie'
 
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useCurrentUser } from '@/features/auth/services'
-import { resolveRoutePath } from '@/utils/helpers'
+import { resolveRoutePath } from '@/utils/resolveRoutePath'
 
 import type { IProtectedRouteProps } from './types'
 import { COOKIE_NAME } from '@/config'
@@ -78,7 +78,7 @@ export const ProtectedRoute = ({
   if (allowedRoles && allowedRoles.length > 0) {
     const hasRequiredRole = user
       ? hasRole(allowedRoles)
-      : allowedRoles.some(role => activeUser.roles.includes(role))
+      : allowedRoles.includes(activeUser.role)
 
     if (!hasRequiredRole) {
       return <Navigate to={unauthorizedRedirect} replace />

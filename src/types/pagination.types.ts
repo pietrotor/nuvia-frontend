@@ -1,4 +1,4 @@
-import { TDataTableSearch, ToolBarPositionEnum } from 'design-system-eduno'
+import { IDataTableSearch, ToolBarPositionEnum } from 'design-system-eduno'
 
 export type SortOrder = 'asc' | 'desc'
 
@@ -24,7 +24,7 @@ export interface TDataTablePaginatedProps<T> extends PaginatedMetaData {
   data: T[]
   isLoading: boolean
   isFetching: boolean
-  search: TDataTableSearch
+  search: IDataTableSearch
   toolbar?: React.ReactNode
   toolbarPosition?: ToolBarPositionEnum
 }

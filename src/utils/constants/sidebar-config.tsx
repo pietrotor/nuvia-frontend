@@ -1,47 +1,25 @@
 import { routerManager } from '@/routes'
-import {
-  Settings,
-  Users,
-  CircleUserRound,
-  Building2
-} from 'design-system-eduno'
-import { AdminRoutesEnum } from './routes'
+import { ClipboardList } from 'design-system-eduno'
 
-export const ADMIN_SIDEBAR_CONFIG = {
+import type { ISidebarConfig } from '@/hooks/useSidebarConfig'
+
+import { AppRoutesEnum } from './routes'
+
+export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
   groups: [
     {
-      title: 'Propiedades',
-      icon: <Building2 />,
-      onClick: () =>
-        routerManager.to({
-          name: AdminRoutesEnum.PROPERTIES_LIST
-        })
-    },
-    {
-      title: 'Cuenta y configuraciones',
-      icon: <Settings />,
+      title: 'Agenda',
+      icon: <ClipboardList />,
       routes: [
         {
-          id: AdminRoutesEnum.USERS,
-          title: 'Usuarios',
-          icon: <Users />,
+          id: AppRoutesEnum.AGENDA,
+          title: 'Agenda',
+          icon: <ClipboardList />,
           isActive: false,
           onClick: () =>
             routerManager.to({
-              name: AdminRoutesEnum.USERS
+              name: AppRoutesEnum.AGENDA
             })
-        },
-        {
-          title: 'Mi perfil',
-          icon: <CircleUserRound />,
-          isActive: false,
-          onClick: () => console.log('Navigating to Profile')
-        },
-        {
-          title: 'Configuraciones',
-          icon: <Settings />,
-          isActive: false,
-          onClick: () => console.log('Navigating to Settings')
         }
       ]
     }

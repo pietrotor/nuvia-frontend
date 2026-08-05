@@ -9,22 +9,24 @@ export interface ILoginRequest {
   password: string
 }
 
-export interface ILoginResponse extends IUser {
+export interface ILoginResponse {
   token: string
+  user: IUser
 }
 
-export enum UserRolesEnum {
-  ADMIN = 'ADMIN',
-  USER = 'USER',
-  SUPER_USER = 'superUser'
+export enum UserRoleEnum {
+  OWNER = 'owner',
+  STAFF = 'staff',
+  SUPERADMIN = 'superadmin'
 }
 
 export interface IUser {
   id: string
+  // null for superadmin: it belongs to the platform, not to a business
+  tenantId: string | null
   name: string
-  lastName: string
   email: string
-  phoneNumber: string
-  password: string
-  roles: UserRolesEnum[]
+  phone: string | null
+  role: UserRoleEnum
+  isActive: boolean
 }

@@ -1,25 +1,37 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
-import { AdminRoutesEnum, resolveRoutePath } from '@/utils'
+import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 
 export const router = createBrowserRouter([
   {
     path: '/',
-    element: <Navigate to={resolveRoutePath(AdminRoutesEnum.HOME)} replace />
+    element: <Navigate to={resolveRoutePath(AppRoutesEnum.AGENDA)} replace />
   },
   {
-    id: AdminRoutesEnum.LOGIN,
+    id: AppRoutesEnum.LOGIN,
     path: 'login',
     lazy: async () => {
       const { Login } = await import('@/features/auth/routes')
       const { GuestRoute } = await import('@/features/auth/components')
       return {
         element: (
-          <GuestRoute redirectToId={AdminRoutesEnum.HOME}>
+          <GuestRoute redirectToId={AppRoutesEnum.AGENDA}>
             <Login />
           </GuestRoute>
         )
       }
     }
+  },
+  {
+    id: AppRoutesEnum.UNAUTHORIZED,
+    path: 'unauthorized',
+    element: (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8 text-center">
+        <h1 className="text-xl font-semibold">No tenés acceso a esta sección</h1>
+        <p className="text-muted-foreground text-sm">
+          Pedile a la dueña del negocio que te habilite el permiso.
+        </p>
+      </main>
+    )
   },
   {
     path: 'app',
@@ -32,48 +44,18 @@ export const router = createBrowserRouter([
     children: [
       {
         lazy: async () => {
-          const { AdminLayout } = await import(
-            '@/components/layouts/AdminLayout'
-          )
+          const { AdminLayout } = await import('@/components/layouts')
           return {
             element: <AdminLayout />
           }
         },
         children: [
           {
-            id: AdminRoutesEnum.HOME,
+            id: AppRoutesEnum.AGENDA,
             index: true,
-            element: <>Dashboard Home</>,
+            element: <>Agenda</>,
             handle: {
-              breadcrumb: 'Inicio'
-            }
-          },
-          // Aquí irán todas tus rutas protegidas
-          // Ejemplo:
-          {
-            id: AdminRoutesEnum.PROPERTIES_LIST,
-            path: 'properties',
-            lazy: async () => {
-              const { PropertiesListPage } = await import(
-                '@/features/properties/routes'
-              )
-              return { element: <PropertiesListPage /> }
-            },
-            handle: {
-              breadcrumb: 'Propiedades'
-            }
-          },
-          {
-            id: AdminRoutesEnum.CREATE_PROPERTY,
-            path: 'properties/create',
-            lazy: async () => {
-              const { CreatePropertyPage } = await import(
-                '@/features/properties/routes'
-              )
-              return { element: <CreatePropertyPage /> }
-            },
-            handle: {
-              breadcrumb: 'Crear Propiedad'
+              breadcrumb: 'Agenda'
             }
           }
         ]
@@ -82,6 +64,13 @@ export const router = createBrowserRouter([
   },
   {
     path: '*',
-    element: <>Ruta inexistente</>
+    element: (
+      <main className="flex min-h-screen flex-col items-center justify-center gap-2 p-8 text-center">
+        <h1 className="text-xl font-semibold">Esta página no existe</h1>
+        <p className="text-muted-foreground text-sm">
+          Revisá el enlace o volvé a la agenda.
+        </p>
+      </main>
+    )
   }
 ])

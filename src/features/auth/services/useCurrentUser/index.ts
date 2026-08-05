@@ -1,14 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { edunoClient } from '@/lib/axios'
+import { apiClient } from '@/lib/axios'
 import { QueryConfig } from '@/lib/react-query'
 
 import type { IUser } from '../../types'
 
 export const getCurrentUser = async (): Promise<IUser> => {
-  const response = await edunoClient.get<IUser>(
-    '/api/v1/users/auth/check-status'
-  )
+  const response = await apiClient.get<IUser>('/auth/me')
   return response.data
 }
 

@@ -1,9 +1,9 @@
 import { ReactNode } from 'react'
 
-import { AdminRoutesEnum } from '@/utils'
+import { AppRoutesEnum } from '@/utils'
 
 export interface IGuestRouteProps {
   children?: ReactNode
   redirectTo?: string
-  redirectToId?: AdminRoutesEnum
+  redirectToId?: AppRoutesEnum
 }

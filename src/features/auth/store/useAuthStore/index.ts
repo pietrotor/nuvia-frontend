@@ -1,12 +1,12 @@
 import { create } from 'zustand'
-import type { IUser } from '../../types'
+import type { IUser, UserRoleEnum } from '../../types'
 
 interface IAuthStore {
   user: IUser | null
   isAuthenticated: boolean
   setUser: (user: IUser | null) => void
   clearUser: () => void
-  hasRole: (role: string | string[]) => boolean
+  hasRole: (role: UserRoleEnum | UserRoleEnum[]) => boolean
 }
 
 export const useAuthStore = create<IAuthStore>()((set, get) => ({
@@ -27,9 +27,9 @@ export const useAuthStore = create<IAuthStore>()((set, get) => ({
 
   hasRole: role => {
     const { user } = get()
-    if (!user || !user.roles) return false
+    if (!user) return false
 
     const rolesToCheck = Array.isArray(role) ? role : [role]
-    return rolesToCheck.some(r => user.roles.includes(r as any))
+    return rolesToCheck.includes(user.role)
   }
 }))

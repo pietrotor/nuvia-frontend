@@ -1,7 +1,7 @@
-import Axios, { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
+import Axios, { InternalAxiosRequestConfig } from 'axios'
 import Cookies from 'js-cookie'
 
-import { BASE_URL, COOKIE_NAME } from '@/config'
+import { API_URL, COOKIE_NAME } from '@/config'
 
 function authRequestInterceptor(
   config: InternalAxiosRequestConfig
@@ -19,23 +19,10 @@ function authRequestInterceptor(
   return config
 }
 
-function onFulfilled(response: AxiosResponse) {
-  return response
-}
-
-function onRejected(error: any) {
-  return Promise.reject(error)
-}
-
-function baseFactory(baseURL: string) {
-  return Axios.create({ baseURL })
-}
-
 function factory(baseURL: string) {
-  const client = baseFactory(baseURL)
+  const client = Axios.create({ baseURL })
   client.interceptors.request.use(authRequestInterceptor)
-  client.interceptors.response.use(onFulfilled, onRejected)
   return client
 }
 
-export const edunoClient = factory(BASE_URL)
+export const apiClient = factory(API_URL)

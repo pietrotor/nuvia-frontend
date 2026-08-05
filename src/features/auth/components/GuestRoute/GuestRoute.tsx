@@ -2,7 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom'
 import Cookies from 'js-cookie'
 
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
-import { resolveRoutePath } from '@/utils/helpers'
+import { resolveRoutePath } from '@/utils/resolveRoutePath'
 import { COOKIE_NAME } from '@/config'
 
 import type { IGuestRouteProps } from './types'

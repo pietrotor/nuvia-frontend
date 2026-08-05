@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from 'design-system-eduno'
-import { ADMIN_SIDEBAR_CONFIG } from '@/utils/constants/sidebar-config'
+import { PANEL_SIDEBAR_CONFIG } from '@/utils/constants/sidebar-config'
 
 import { useBreadcrumbs } from '@/hooks'
 import { useSidebarConfig } from '@/hooks/useSidebarConfig'
@@ -20,18 +20,25 @@ export const AdminLayout = () => {
       : SITE_NAME
   }, [lastItem])
 
-  const sidebarConfig = useSidebarConfig(ADMIN_SIDEBAR_CONFIG as any)
+  const sidebarConfig = useSidebarConfig(PANEL_SIDEBAR_CONFIG)
+
+  // The Sidebar takes a flat list where a parent entry carries its children in `items`,
+  // so every configured group becomes one collapsible entry.
+  const sidebarRoutes = sidebarConfig.groups.map(group => ({
+    title: group.title,
+    icon: group.icon,
+    items: group.routes
+  }))
 
   return (
     <main className="h-screen">
       <div className="flex h-full max-h-screen bg-white">
         <Sidebar
-          routes={sidebarConfig.groups}
+          routes={sidebarRoutes}
           smallLogo="/assets/images/logo.png"
           logo="/assets/images/logo_icon.png"
           avatar={{
-            fallback: (user?.name?.slice(0, 2) || '').toUpperCase(), // Placeholder, cambiar cuando tengas datos del usuario
-            name: `${user?.name} ${user?.lastName}`
+            fallback: (user?.name?.slice(0, 2) || '').toUpperCase()
           }}
         />
         <motion.section

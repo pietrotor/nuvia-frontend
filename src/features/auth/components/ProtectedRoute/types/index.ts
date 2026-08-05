@@ -1,13 +1,13 @@
 import { ReactNode } from 'react'
 
-import { UserRolesEnum } from '@/features/auth/types'
-import { AdminRoutesEnum } from '@/utils'
+import { UserRoleEnum } from '@/features/auth/types'
+import { AppRoutesEnum } from '@/utils'
 
 export interface IProtectedRouteProps {
   children?: ReactNode
-  allowedRoles?: UserRolesEnum[]
+  allowedRoles?: UserRoleEnum[]
   redirectTo?: string
-  redirectToId?: AdminRoutesEnum
+  redirectToId?: AppRoutesEnum
   unauthorizedRedirectTo?: string
-  unauthorizedRedirectToId?: AdminRoutesEnum
+  unauthorizedRedirectToId?: AppRoutesEnum
 }

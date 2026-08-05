@@ -14,7 +14,7 @@ pnpm start        # Preview production build
 ## Tech Stack
 
 - React 19 + TypeScript + Vite
-- Tailwind CSS v4
+- Tailwind CSS v3
 - React Query (TanStack Query) for server state
 - React Router DOM v7 for routing
 - React Hook Form for forms
@@ -24,47 +24,50 @@ pnpm start        # Preview production build
 
 ## Architecture
 
-**Screaming Architecture**: Business logic organized by features/modules.
+**Screaming Architecture** (where code lives) + **index.ts folder convention** (how each unit is
+built). Full rules: [.agents/rules/architecture.md](.agents/rules/architecture.md).
 
 ```
 src/
-├── features/           # Feature modules (properties/, users/, etc.)
-│   └── [module]/
-│       ├── routes/     # Pages exported to router.tsx
-│       ├── components/ # Module-specific components
-│       ├── services/   # Backend API calls
-│       ├── hooks/      # Module hooks
-│       ├── context/    # Module context
-│       └── types/      # Module types
-├── components/         # Shared components
-├── hooks/              # Shared hooks
-├── lib/                # Axios client, React Query config
-├── routes/             # Router configuration (router.tsx)
-├── providers/          # App providers
-└── utils/              # Shared utilities and constants
+├── features/                 # by business domain
+│   └── [feature]/
+│       ├── routes/           # pages for the router
+│       ├── components/       # feature UI (each in its own folder)
+│       ├── services/         # API + React Query hooks
+│       ├── hooks/            # feature UI hooks
+│       ├── store/            # Zustand if needed (no context/)
+│       ├── constants/
+│       ├── types/
+│       └── index.ts          # public API of the feature
+├── components/               # shared UI / layouts
+├── hooks/                    # shared hooks (≥2 features)
+├── utils/                    # shared pure functions (no parallel helpers/)
+├── lib/                      # axios, react-query, etc.
+├── routes/
+├── providers/
+├── config/
+└── types/
 ```
 
 ## Code Conventions
 
-**Naming:**
-- Interfaces: `I` prefix → `IButtonProps`
-- Types: `T` prefix → `TButtonVariant`
-- Prefer `interface` over `type`
+**Unit folder (component / hook / util / service):** everything is `index.ts(x)` — the folder name
+is the concept name. Colocate `types/`, `constants/`, `hooks/`, `utils/`, and parent-only
+`components/` inside that folder.
 
-**Component structure:**
 ```
-Button/
-├── Button.tsx      # Component
-├── index.ts        # Re-export
-├── types/index.ts  # Types
-└── hooks/useName/index.ts  # Hooks
+AppointmentsDayView/
+├── index.tsx
+├── types/index.ts
+├── constants/index.ts
+├── hooks/useAppointmentsColumns/index.ts
+├── utils/getDaySlots/index.ts
+└── components/DaySlot/index.tsx
 ```
 
-**Imports:** Use `@/` alias → `import { Button } from '@/components/Button'`
-
-**Exports:** Named exports, barrel files (`index.ts`) for re-exports.
-
-**Services:** Verb naming → `getProperties()`, `createProperty()`, `updateProperty()`
+**Naming:** interfaces `I…`, type aliases `T…`, constants `CAPITAL_SNAKE_CASE`, prefer `interface`
+for objects. **Exports:** named only, never `default`. **Imports:** `@/` + folder path (never
+`.../index`). **Services:** verb naming → `getAppointments()`, `createAppointment()`.
 
 ## Key Files
 

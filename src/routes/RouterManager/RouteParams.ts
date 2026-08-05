@@ -1,6 +1,6 @@
-import { AdminRoutesEnum } from '@/utils';
+import { AppRoutesEnum } from '@/utils';
 
 export type RouteParamsArgs = {
-  name: AdminRoutesEnum.LOGIN;
+  name: AppRoutesEnum.LOGIN;
   params: object;
 };

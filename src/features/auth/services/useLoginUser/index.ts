@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 
-import { edunoClient } from '@/lib/axios'
+import { apiClient } from '@/lib/axios'
 import { MutationConfig } from '@/lib/react-query'
 
 import type { ILoginRequest, ILoginResponse } from '../../types'
@@ -8,10 +8,7 @@ import type { ILoginRequest, ILoginResponse } from '../../types'
 export const loginUser = async (
   data: ILoginRequest
 ): Promise<ILoginResponse> => {
-  const response = await edunoClient.post<ILoginResponse>(
-    '/api/v1/users/login',
-    data
-  )
+  const response = await apiClient.post<ILoginResponse>('/auth/login', data)
   return response.data
 }
 

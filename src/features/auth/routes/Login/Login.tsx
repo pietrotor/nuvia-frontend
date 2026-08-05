@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { Button, Checkbox, Input, Typography } from 'design-system-eduno'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,7 +7,7 @@ import type { ILoginForm } from '../../types'
 import { useAuth } from '../../hooks'
 import Cookies from 'js-cookie'
 import { routerManager } from '@/routes'
-import { AdminRoutesEnum } from '@/utils'
+import { AppRoutesEnum } from '@/utils'
 import { COOKIE_NAME } from '@/config'
 import { useAuthStore } from '../../store'
 
@@ -19,7 +19,7 @@ export const Login = () => {
     register,
     handleSubmit,
     formState: { errors },
-    watch,
+    control,
     setValue
   } = useForm<ILoginForm>({
     defaultValues: {
@@ -35,16 +35,18 @@ export const Login = () => {
 
   const setUser = useAuthStore(state => state.setUser)
 
+  const rememberMe = useWatch({ control, name: 'rememberMe' })
+
   const onSubmit = (data: ILoginForm) => {
     onLogin({
       data,
       config: {
-        onSuccess({ token, ...user }) {
+        onSuccess({ token, user }) {
           toast.success('Inicio de sesión exitoso')
           Cookies.set(COOKIE_NAME, token)
           setUser(user)
           routerManager.to({
-            name: AdminRoutesEnum.HOME
+            name: AppRoutesEnum.AGENDA
           })
         }
       }
@@ -61,13 +63,10 @@ export const Login = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
         <div className="absolute bottom-10 left-10 right-10 text-white">
-          <h2 className="text-3xl font-bold">
-            La gestión de propiedades, simplificada.
-          </h2>
+          <h2 className="text-3xl font-bold">Tu agenda, siempre al día.</h2>
           <p className="mt-3 text-sm text-gray-300">
-            Nuestra plataforma te brinda las herramientas que necesitas
-            <br />
-            para optimizar cada aspecto de tu cartera inmobiliaria.
+            Nuvi atiende tu WhatsApp, agenda las citas y te avisa cuando algo
+            necesita tu atención.
           </p>
         </div>
       </div>
@@ -114,7 +113,7 @@ export const Login = () => {
             </div>
 
             <Checkbox
-              checked={watch('rememberMe')}
+              checked={rememberMe}
               onCheckedChange={checked =>
                 setValue('rememberMe', checked === true)
               }

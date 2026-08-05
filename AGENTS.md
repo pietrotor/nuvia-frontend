@@ -4,7 +4,10 @@ App web de Nuvi (panel de la dueña + superficies web del producto): React 19 + 
 React Router v7, TanStack Query, Zustand, Tailwind v3 y el design system `design-system-eduno`.
 Package manager: **pnpm**.
 
-Antes de escribir código leé el spec del producto en [../docs/prd-nuvi-v1.md](../docs/prd-nuvi-v1.md) y el overview de este proyecto en [CLAUDE.md](CLAUDE.md).
+Antes de escribir código leé el producto ([../docs/prd-nuvi-v1.md](../docs/prd-nuvi-v1.md)), la
+arquitectura ([../docs/architecture.md](../docs/architecture.md)) y el overview de este proyecto en
+[CLAUDE.md](CLAUDE.md). Booking web y panel consumen la **misma** API de availability/appointments que
+el agente — no calcules slots en el cliente.
 
 ## Comandos
 
@@ -37,6 +40,14 @@ Más el vocabulario de dominio transversal: [../.agents/rules/domain-vocabulary.
 
 ## Estado del proyecto
 
-Nació como el starter `rentapro-front`. El feature `properties/` es del starter y va a ser reemplazado
-por el dominio Nuvi (agenda, citas, conversaciones, señas, paquetes, reportes, onboarding); **no lo
-tomes como referencia de estilo sin contrastar con las reglas**. El feature `auth/` sí es buena referencia.
+Nació como el starter `rentapro-front`. Su dominio (el feature `properties/`) ya fue eliminado, junto con
+el código muerto y los restos de configuración de otros productos. Lo que queda del starter es la
+infraestructura: guards de auth, layout con sidebar, `RouterManager`, hooks compartidos y la capa de axios.
+
+El plan de construcción por fases está en [../docs/frontend-panel-v1.md](../docs/frontend-panel-v1.md).
+El feature `auth/` todavía modela roles de otro producto (`ADMIN`/`USER`, `roles` como array): se reescribe
+contra `/auth/login` y `/auth/me` con los roles de Nuvi (`owner`, `staff`, `superadmin`) en la fase F2.
+
+Los tokens de color del design system están conectados al Tailwind de la app
+([tailwind.config.js](tailwind.config.js)): usá `bg-background`, `text-muted-foreground`,
+`border-border` y no inventes colores sueltos.

@@ -25,7 +25,9 @@ inglés por descuido: `"Loading..."`, `"No data"`, `"Something went wrong"`.
 <EstadoVacio title="No appointments yet" />
 ```
 
-El `lang` del documento es `es`. Fechas y montos se formatean para Bolivia (`es-BO`, moneda Bs).
+El `lang` del documento es `es` y las fechas se formatean para Bolivia (`es-BO`). Los montos **no** llevan
+moneda hardcodeada: la API devuelve `{ amount, currency, symbol }` y el símbolo que se muestra es el que
+viene ahí, porque el negocio puede cobrar en algo que no sea `Bs`.
 
 ## No hardcodear el nombre del agente
 

@@ -1,5 +1,5 @@
 {
-  "name": "rentapro-front",
+  "name": "nuvia-frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,6 @@
     "start": "vite preview"
   },
   "dependencies": {
-    "@react-google-maps/api": "^2.20.8",
     "@tanstack/react-query": "^5.90.10",
     "axios": "^1.13.2",
     "design-system-eduno": "^1.1.5",
@@ -22,7 +21,6 @@
     "react-hook-form": "^7.66.1",
     "react-router-dom": "^7.9.6",
     "sonner": "^2.0.7",
-    "vite-tsconfig-paths": "^5.1.4",
     "zustand": "^5.0.9"
   },
   "devDependencies": {
@@ -42,6 +40,7 @@
     "tailwindcss": "3",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.47.0",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vite-tsconfig-paths": "^6.1.1"
   }
 }

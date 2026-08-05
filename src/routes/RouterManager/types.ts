@@ -1,4 +1,4 @@
-import { AdminRoutesEnum } from '@/utils';
+import { AppRoutesEnum } from '@/utils';
 import { router } from '..';
 import { RouteParamsArgs } from './RouteParams';
 
@@ -18,7 +18,7 @@ export type PathParam<Path extends string> = Path extends '*' | '/*'
   ? '*' | _PathParam<Rest>
   : _PathParam<Path>;
 
-export type RouteKey = AdminRoutesEnum;
+export type RouteKey = AppRoutesEnum;
 
 export type RouteParams =
   | { name?: RouteKey; params?: PathParam<RouteKey> }
