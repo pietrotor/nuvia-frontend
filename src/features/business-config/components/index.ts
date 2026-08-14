@@ -1,0 +1,7 @@
+export { AnswersSection } from './AnswersSection'
+export { AssistantSection } from './AssistantSection'
+export { BookingSection } from './BookingSection'
+export { BusinessSection } from './BusinessSection'
+export { PlanSection } from './PlanSection'
+export { SettingsNav } from './SettingsNav'
+export { WhatsAppSection } from './WhatsAppSection'

@@ -1,24 +1,33 @@
 import { UIMatch, useMatches } from 'react-router-dom'
 
+import { useAuthStore } from '@/features/auth/store'
 import { HandleRoute } from '@/routes/types'
 
 import type { ISidebarConfig, ISidebarGroup, ISidebarRoute } from './types'
 
 export const useSidebarConfig = (config: ISidebarConfig): ISidebarConfig => {
   const matches = useMatches() as UIMatch<unknown, HandleRoute>[]
+  const { hasRole } = useAuthStore()
 
   const markActiveRoutes = (routes: ISidebarRoute[]): ISidebarRoute[] => {
     if (!Array.isArray(routes)) return []
 
-    return routes.map(route => {
-      const isActive = matches.some(match => Boolean(match.id) && match.id === route.id)
+    return routes
+      .filter(route => {
+        if (!route.allowedRoles || route.allowedRoles.length === 0) return true
+        return hasRole(route.allowedRoles)
+      })
+      .map(route => {
+        const isActive = matches.some(
+          match => Boolean(match.id) && match.id === route.id
+        )
 
-      if (route.items) {
-        return { ...route, isActive, items: markActiveRoutes(route.items) }
-      }
+        if (route.items) {
+          return { ...route, isActive, items: markActiveRoutes(route.items) }
+        }
 
-      return { ...route, isActive }
-    })
+        return { ...route, isActive }
+      })
   }
 
   if (!config?.groups) {
@@ -27,10 +36,12 @@ export const useSidebarConfig = (config: ISidebarConfig): ISidebarConfig => {
 
   return {
     ...config,
-    groups: config.groups.map((group: ISidebarGroup) => ({
-      ...group,
-      routes: markActiveRoutes(group.routes)
-    }))
+    groups: config.groups
+      .map((group: ISidebarGroup) => ({
+        ...group,
+        routes: markActiveRoutes(group.routes)
+      }))
+      .filter(group => group.routes.length > 0)
   }
 }
 

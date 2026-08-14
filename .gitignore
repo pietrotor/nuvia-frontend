@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 .env
+# Impeccable local hook consent / machine overrides
+.impeccable/config.local.json
+.impeccable/hook.cache.json

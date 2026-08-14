@@ -1,0 +1,1 @@
+export { BusinessConfigPage } from './BusinessConfigPage'

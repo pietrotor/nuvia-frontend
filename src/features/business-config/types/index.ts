@@ -1,0 +1,114 @@
+export enum AgentToneEnum {
+  FORMAL = 'formal',
+  WARM = 'warm'
+}
+
+export enum EmojiPolicyEnum {
+  NONE = 'none',
+  LIGHT = 'light',
+  EXPRESSIVE = 'expressive'
+}
+
+export enum BusinessCategoryEnum {
+  DEFAULT = 'default',
+  ESTHETICS = 'esthetics',
+  SPA = 'spa',
+  BEAUTY = 'beauty'
+}
+
+export enum CurrencyCodeEnum {
+  BOB = 'BOB',
+  USD = 'USD'
+}
+
+export interface ICurrency {
+  code: CurrencyCodeEnum
+  symbol: string
+}
+
+export interface IBookingPolicy {
+  minLeadTimeHours: number
+  cancelRescheduleHours: number
+  noShowMessage: string
+}
+
+export interface IAgentPolicy {
+  handoffAutoResumeMinutes: number
+  emojiPolicy: EmojiPolicyEnum
+  businessNotes: string | null
+}
+
+export interface IBusinessConfig {
+  id: string
+  slug: string
+  agentName: string
+  tone: AgentToneEnum
+  businessCategory: BusinessCategoryEnum
+  currency: ICurrency
+  logoUrl: string | null
+  whatsappPhone: string | null
+  bookingPolicy: IBookingPolicy
+  agentPolicy: IAgentPolicy
+  faq: Record<string, string>
+  whatsappConnected: boolean
+}
+
+export interface IUpdateBusinessConfigPayload {
+  slug?: string
+  agentName?: string
+  tone?: AgentToneEnum
+  currency?: CurrencyCodeEnum
+  logoUrl?: string | null
+  whatsappPhone?: string | null
+  bookingPolicy?: IBookingPolicy
+  agentPolicy?: Partial<IAgentPolicy>
+  faq?: Record<string, string>
+}
+
+/** Shared by every editable settings section: they all patch the same business config. */
+export interface ISettingsSectionProps {
+  config: IBusinessConfig
+}
+
+/** One destination of the settings menu. The value travels in the URL. */
+export enum SettingsSectionEnum {
+  ASSISTANT = 'assistant',
+  ANSWERS = 'answers',
+  BOOKING = 'booking',
+  WHATSAPP = 'whatsapp',
+  BUSINESS = 'business',
+  PLAN = 'plan'
+}
+
+export interface IAssistantFormValues {
+  agentName: string
+  tone: AgentToneEnum
+  emojiPolicy: EmojiPolicyEnum
+  handoffAutoResumeMinutes: number
+}
+
+export interface IFaqEntry {
+  question: string
+  answer: string
+}
+
+export interface IAnswersFormValues {
+  entries: IFaqEntry[]
+  businessNotes: string
+}
+
+export interface IBookingFormValues {
+  minLeadTimeHours: number
+  cancelRescheduleHours: number
+  noShowMessage: string
+}
+
+export interface IWhatsAppFormValues {
+  whatsappPhone: string
+}
+
+export interface IBusinessFormValues {
+  logoUrl: string
+  currency: CurrencyCodeEnum
+  slug: string
+}

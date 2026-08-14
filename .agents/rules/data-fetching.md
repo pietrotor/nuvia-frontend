@@ -10,7 +10,7 @@ paths:
 
 ## Un solo cliente HTTP
 
-Todo request pasa por `edunoClient` de `@/lib/axios`, que ya inyecta el `Authorization: Bearer` desde la cookie. **Prohibido** importar `axios` directo o usar `fetch()` en un componente o servicio: se saltea el token, el `baseURL` y los interceptores.
+Todo request pasa por `apiClient` de `@/lib/axios`, que ya inyecta el `Authorization: Bearer` desde la cookie y trae el `baseURL` con el prefijo `/api/v1`. **Prohibido** importar `axios` directo o usar `fetch()` en un componente o servicio: se saltea el token, el `baseURL` y los interceptores.
 
 ## Servicio = función API + hook, colocados
 
@@ -18,7 +18,7 @@ Un archivo por operación, en `services/use{Operacion}/index.ts`, con la funció
 
 ```ts
 export const getAppointments = async (params: IAppointmentsParams): Promise<IAppointment[]> => {
-  const response = await edunoClient.get<IAppointment[]>('/api/v1/appointments', { params })
+  const response = await apiClient.get<IAppointment[]>('/appointments', { params })
   return response.data
 }
 

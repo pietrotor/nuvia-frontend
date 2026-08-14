@@ -4,15 +4,24 @@ import { Outlet } from 'react-router-dom'
 import { Sidebar } from 'design-system-eduno'
 import { PANEL_SIDEBAR_CONFIG } from '@/utils/constants/sidebar-config'
 
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { useBreadcrumbs } from '@/hooks'
 import { useSidebarConfig } from '@/hooks/useSidebarConfig'
 
 import { useAuthStore } from '@/features/auth/store'
+import { SubscriptionAlert } from '@/features/subscription/components/SubscriptionAlert'
+import { useMySubscription } from '@/features/subscription/services'
 import { SITE_NAME } from '@/config'
 
 export const AdminLayout = () => {
   const { lastItem } = useBreadcrumbs()
   const { user } = useAuthStore()
+  const subscriptionQuery = useMySubscription({
+    config: {
+      enabled: Boolean(user) && user?.role !== 'superadmin'
+    }
+  })
 
   useEffect(() => {
     document.title = lastItem?.title
@@ -47,7 +56,17 @@ export const AdminLayout = () => {
           transition={{ duration: 1.5 }}
           className="max-h-full w-full flex-1 overflow-y-auto md:p-6"
         >
-          <Outlet />
+          {subscriptionQuery.data ? (
+            <div className="mb-4 px-4 md:px-0">
+              {/* A banner about the plan is never worth taking the shell down for. */}
+              <ErrorBoundary fallback={() => null}>
+                <SubscriptionAlert subscription={subscriptionQuery.data} />
+              </ErrorBoundary>
+            </div>
+          ) : null}
+          <PageErrorBoundary>
+            <Outlet />
+          </PageErrorBoundary>
         </motion.section>
       </div>
     </main>

@@ -1,0 +1,290 @@
+import {
+  AgentToneEnum,
+  BusinessCategoryEnum,
+  CurrencyCodeEnum,
+  EmojiPolicyEnum,
+  SettingsSectionEnum
+} from '../types'
+
+export const AGENT_TONE_LABELS: Record<AgentToneEnum, string> = {
+  [AgentToneEnum.FORMAL]: 'Formal',
+  [AgentToneEnum.WARM]: 'Cálido'
+}
+
+export const AGENT_TONE_OPTIONS = [
+  {
+    value: AgentToneEnum.FORMAL,
+    label: AGENT_TONE_LABELS[AgentToneEnum.FORMAL],
+    hint: 'Las trata de usted. «¿En qué puedo ayudarle?»'
+  },
+  {
+    value: AgentToneEnum.WARM,
+    label: AGENT_TONE_LABELS[AgentToneEnum.WARM],
+    hint: 'Las trata de tú, más cercano. «¿En qué te puedo ayudar?»'
+  }
+]
+
+export const EMOJI_POLICY_LABELS: Record<EmojiPolicyEnum, string> = {
+  [EmojiPolicyEnum.NONE]: 'Ninguno',
+  [EmojiPolicyEnum.LIGHT]: 'Algunos',
+  [EmojiPolicyEnum.EXPRESSIVE]: 'Bastantes'
+}
+
+export const EMOJI_POLICY_OPTIONS = [
+  {
+    value: EmojiPolicyEnum.NONE,
+    label: EMOJI_POLICY_LABELS[EmojiPolicyEnum.NONE],
+    hint: 'Mensajes directos, sin adornos.'
+  },
+  {
+    value: EmojiPolicyEnum.LIGHT,
+    label: EMOJI_POLICY_LABELS[EmojiPolicyEnum.LIGHT],
+    hint: 'Uno de vez en cuando, para sonar amable.'
+  },
+  {
+    value: EmojiPolicyEnum.EXPRESSIVE,
+    label: EMOJI_POLICY_LABELS[EmojiPolicyEnum.EXPRESSIVE],
+    hint: 'Mensajes alegres y bien expresivos.'
+  }
+]
+
+export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategoryEnum, string> = {
+  [BusinessCategoryEnum.DEFAULT]: 'General',
+  [BusinessCategoryEnum.ESTHETICS]: 'Estética',
+  [BusinessCategoryEnum.SPA]: 'Spa',
+  [BusinessCategoryEnum.BEAUTY]: 'Belleza'
+}
+
+export const CURRENCY_OPTIONS = [
+  {
+    value: CurrencyCodeEnum.BOB,
+    label: 'Bolivianos',
+    hint: 'Los precios se muestran como Bs 150.'
+  },
+  {
+    value: CurrencyCodeEnum.USD,
+    label: 'Dólares',
+    hint: 'Los precios se muestran como US$ 150.'
+  }
+]
+
+/**
+ * Hours and minutes are asked in the words the owner already uses, not as a raw number.
+ * Any value outside the list still opens as "Otro" so nothing configured before is lost.
+ */
+export const LEAD_TIME_PRESETS = [
+  { value: 0, label: 'A último momento' },
+  { value: 1, label: '1 hora antes' },
+  { value: 2, label: '2 horas antes' },
+  { value: 12, label: '12 horas antes' },
+  { value: 24, label: '1 día antes' }
+]
+
+export const CANCEL_WINDOW_PRESETS = [
+  { value: 2, label: '2 horas antes' },
+  { value: 6, label: '6 horas antes' },
+  { value: 12, label: '12 horas antes' },
+  { value: 24, label: '1 día antes' },
+  { value: 48, label: '2 días antes' }
+]
+
+export const AUTO_RESUME_PRESETS = [
+  { value: 30, label: '30 minutos' },
+  { value: 60, label: '1 hora' },
+  { value: 240, label: '4 horas' },
+  { value: 1440, label: '1 día' },
+  { value: 0, label: 'Hasta que yo la reactive' }
+]
+
+/**
+ * Sample greeting per tone and emoji policy, so the owner reads the combination she is
+ * choosing instead of guessing what "cálido" and "expresivo" produce together.
+ */
+export const AGENT_PREVIEW_MESSAGES: Record<
+  AgentToneEnum,
+  Record<EmojiPolicyEnum, (agentName: string) => string>
+> = {
+  [AgentToneEnum.FORMAL]: {
+    [EmojiPolicyEnum.NONE]: name =>
+      `Buenas tardes. Soy ${name}, la asistente virtual del centro. ¿En qué puedo ayudarle?`,
+    [EmojiPolicyEnum.LIGHT]: name =>
+      `Buenas tardes 🙂 Soy ${name}, la asistente virtual del centro. ¿En qué puedo ayudarle?`,
+    [EmojiPolicyEnum.EXPRESSIVE]: name =>
+      `¡Buenas tardes! 🙌 Soy ${name}, la asistente virtual del centro ✨ ¿En qué puedo ayudarle?`
+  },
+  [AgentToneEnum.WARM]: {
+    [EmojiPolicyEnum.NONE]: name =>
+      `¡Hola! Soy ${name}, la asistente del centro. ¿En qué te puedo ayudar?`,
+    [EmojiPolicyEnum.LIGHT]: name =>
+      `¡Hola! 😊 Soy ${name}, la asistente del centro. ¿En qué te puedo ayudar?`,
+    [EmojiPolicyEnum.EXPRESSIVE]: name =>
+      `¡Holaaa! 💜 Soy ${name}, la asistente del centro ✨ Contame, ¿en qué te puedo ayudar? 😊`
+  }
+}
+
+/** Menu of the settings screen, in the order the owner is most likely to need them. */
+export const SETTINGS_SECTIONS = [
+  {
+    id: SettingsSectionEnum.ASSISTANT,
+    title: 'Tu asistente',
+    description: 'Su nombre y cómo les habla a tus clientas'
+  },
+  {
+    id: SettingsSectionEnum.ANSWERS,
+    title: 'Lo que responde',
+    description: 'Preguntas frecuentes y datos de tu negocio'
+  },
+  {
+    id: SettingsSectionEnum.BOOKING,
+    title: 'Reservas',
+    description: 'Con cuánta anticipación reservan y cuándo pueden cancelar'
+  },
+  {
+    id: SettingsSectionEnum.WHATSAPP,
+    title: 'WhatsApp',
+    description: 'El número por el que atiende tu asistente'
+  },
+  {
+    id: SettingsSectionEnum.BUSINESS,
+    title: 'Tu negocio',
+    description: 'Logo, moneda y el enlace de tu página de reservas'
+  },
+  {
+    id: SettingsSectionEnum.PLAN,
+    title: 'Tu plan',
+    description: 'Qué incluye tu suscripción y cuánto llevás usado'
+  }
+]
+
+export const BUSINESS_CONFIG_COPY = {
+  title: 'Configuración',
+  description: 'Lo que tu asistente necesita saber para atender a tus clientas.',
+  menuLabel: 'Secciones de configuración',
+  back: 'Configuración',
+  loadError: 'No pudimos cargar la configuración.',
+  loading: 'Cargando la configuración…',
+  retry: 'Reintentar',
+  saved: 'Listo, guardamos los cambios.',
+  readOnly: 'Lo definimos nosotros. Si necesitás cambiarlo, escribinos.',
+  saveBar: {
+    clean: 'Todo guardado',
+    dirty: 'Tenés cambios sin guardar',
+    save: 'Guardar',
+    discard: 'Descartar'
+  },
+  duration: {
+    other: 'Otro',
+    hours: 'horas',
+    minutes: 'minutos'
+  },
+  whatsappBanner: {
+    title: 'Tu WhatsApp no está conectado',
+    description:
+      'Mientras siga así, tu asistente no puede recibir ni responder mensajes.',
+    action: 'Ver WhatsApp'
+  },
+  sections: {
+    [SettingsSectionEnum.ASSISTANT]: {
+      title: 'Tu asistente',
+      description: 'Así se presenta y así le escribe a tus clientas por WhatsApp.'
+    },
+    [SettingsSectionEnum.ANSWERS]: {
+      title: 'Lo que responde',
+      description:
+        'Tu asistente responde con lo que cargues acá. Lo que no esté, no se lo inventa: prefiere pasarte la conversación.'
+    },
+    [SettingsSectionEnum.BOOKING]: {
+      title: 'Reservas',
+      description:
+        'Reglas para lo que tus clientas reservan solas. Desde el panel vos siempre podés agendar a cualquier hora libre.'
+    },
+    [SettingsSectionEnum.WHATSAPP]: {
+      title: 'WhatsApp',
+      description: 'El número por el que tu asistente conversa con tus clientas.'
+    },
+    [SettingsSectionEnum.BUSINESS]: {
+      title: 'Tu negocio',
+      description: 'Los datos que ven tus clientas en tu página de reservas.'
+    },
+    [SettingsSectionEnum.PLAN]: {
+      title: 'Tu plan',
+      description: 'Qué incluye tu suscripción y cuánto llevás usado.'
+    }
+  },
+  preview: {
+    title: 'Ejemplo de cómo escribe',
+    note: 'Es solo un ejemplo. Cada respuesta la arma según lo que le pregunten.'
+  },
+  fields: {
+    agentName: {
+      label: '¿Cómo se llama tu asistente?',
+      hint: 'Con ese nombre se presenta cuando le escribe a tus clientas.'
+    },
+    tone: {
+      label: '¿Cómo trata a tus clientas?'
+    },
+    emojiPolicy: {
+      label: '¿Usa emojis?'
+    },
+    handoffAutoResumeMinutes: {
+      label: 'Cuando vos contestás, ¿cuánto espera para volver a responder sola?',
+      hint: 'Si entrás a una conversación, tu asistente se queda callada para no pisarte.'
+    },
+    faq: {
+      label: 'Preguntas frecuentes',
+      hint: 'Escribí la pregunta como te la hacen tus clientas.'
+    },
+    faqQuestion: 'Pregunta',
+    faqAnswer: 'Respuesta',
+    businessNotes: {
+      label: 'Otros datos que puede mencionar',
+      hint: 'Cosas sueltas que no llegan a ser una pregunta frecuente. Hasta 500 caracteres.',
+      placeholder: 'Hay estacionamiento sobre la calle lateral…'
+    },
+    minLeadTimeHours: {
+      label: '¿Con cuánta anticipación te pueden reservar?',
+      hint: 'Si te escriben más sobre la hora, tu asistente les ofrece un horario más adelante.'
+    },
+    cancelRescheduleHours: {
+      label: '¿Hasta cuándo pueden cancelar o cambiar la cita?',
+      hint: 'Después de ese plazo tu asistente les avisa que pueden perder la seña. La decisión final siempre es tuya.'
+    },
+    noShowMessage: {
+      label: 'Mensaje cuando una clienta no llega',
+      hint: 'Es lo que les manda cuando faltan sin avisar.'
+    },
+    whatsappStatus: {
+      label: 'Estado'
+    },
+    whatsappPhone: {
+      label: 'Número de WhatsApp',
+      hint: 'Con código de país, así: +59171234567.',
+      placeholder: '+59171234567'
+    },
+    businessCategory: {
+      label: 'Rubro'
+    },
+    currency: {
+      label: 'Moneda',
+      hint: 'Con esta moneda se cargan los precios nuevos.'
+    },
+    logoUrl: {
+      label: 'Logo',
+      hint: 'Pegá el enlace de la imagen de tu logo.',
+      placeholder: 'https://…'
+    },
+    slug: {
+      label: 'Enlace de tu página de reservas',
+      hint: 'Es lo que va al final del enlace que ponés en tu Instagram. Solo minúsculas, números y guiones.',
+      placeholder: 'mi-centro'
+    }
+  },
+  faq: {
+    add: 'Agregar pregunta',
+    remove: 'Quitar',
+    empty: 'Todavía no cargaste ninguna pregunta frecuente.',
+    entry: (index: number) => `Pregunta ${index}`
+  },
+  whatsappConnected: 'Conectado',
+  whatsappDisconnected: 'Sin conectar'
+}

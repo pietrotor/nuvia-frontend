@@ -1,5 +1,14 @@
 export const PATTERNS = {
   isEmail: /^\S+@\S+$/i,
+  // E.164, the shape WhatsApp uses: a plus, a country code that cannot start with zero,
+  // and up to fifteen digits in total.
+  phoneE164: /^\+[1-9]\d{7,14}$/,
+  // Same shape, for fields the business may legitimately leave blank.
+  optionalPhoneE164: /^$|^\+[1-9]\d{7,14}$/,
+  // Lowercase words joined by single hyphens, the shape of a public booking link.
+  slug: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  // Only checks the shape of a pasted link, for fields the API stores as a plain URL.
+  optionalHttpUrl: /^$|^https?:\/\/\S+$/,
   hasUpperCase: /[A-Z]/,
   hasLowerCase: /[a-z]/,
   hasNumber: /\d/,

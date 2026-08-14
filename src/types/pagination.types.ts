@@ -9,19 +9,17 @@ export interface TableSortBy {
   order: SortOrder | null
 }
 
-export interface PaginatedMetaData {
+/** Envelope returned by unbounded list endpoints (`limit` / `offset`). */
+export interface PaginatedResponse<T> {
+  data: T[]
   total: number
-  page: number
   limit: number
-  totalPages: number
+  offset: number
 }
 
-export interface PaginatedResponse<T> extends PaginatedMetaData {
+export interface TDataTablePaginatedProps<T> {
   data: T[]
-}
-
-export interface TDataTablePaginatedProps<T> extends PaginatedMetaData {
-  data: T[]
+  total: number
   isLoading: boolean
   isFetching: boolean
   search: IDataTableSearch

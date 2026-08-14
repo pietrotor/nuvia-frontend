@@ -1,5 +1,15 @@
+import {
+  Building2,
+  ClipboardList,
+  Layers,
+  Settings,
+  User,
+  Users,
+  UsersRound
+} from 'design-system-eduno'
+
 import { routerManager } from '@/routes'
-import { ClipboardList } from 'design-system-eduno'
+import { UserRoleEnum } from '@/features/auth/types'
 
 import type { ISidebarConfig } from '@/hooks/useSidebarConfig'
 
@@ -16,10 +26,58 @@ export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
           title: 'Agenda',
           icon: <ClipboardList />,
           isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.AGENDA })
+        },
+        {
+          id: AppRoutesEnum.CLIENTS,
+          title: 'Clientas',
+          icon: <Users />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.CLIENTS })
+        }
+      ]
+    },
+    {
+      title: 'Mi negocio',
+      icon: <Building2 />,
+      routes: [
+        {
+          id: AppRoutesEnum.SERVICES,
+          title: 'Servicios',
+          icon: <Layers />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.SERVICES })
+        },
+        {
+          id: AppRoutesEnum.PROFESSIONALS,
+          title: 'Profesionales',
+          icon: <UsersRound />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.PROFESSIONALS })
+        },
+        {
+          id: AppRoutesEnum.BRANCHES,
+          title: 'Sucursales',
+          icon: <Building2 />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.BRANCHES })
+        },
+        {
+          id: AppRoutesEnum.USERS,
+          title: 'Usuarios',
+          icon: <User />,
+          isActive: false,
+          allowedRoles: [UserRoleEnum.OWNER],
+          onClick: () => routerManager.to({ name: AppRoutesEnum.USERS })
+        },
+        {
+          id: AppRoutesEnum.BUSINESS_CONFIG,
+          title: 'Configuración',
+          icon: <Settings />,
+          isActive: false,
+          allowedRoles: [UserRoleEnum.OWNER],
           onClick: () =>
-            routerManager.to({
-              name: AppRoutesEnum.AGENDA
-            })
+            routerManager.to({ name: AppRoutesEnum.BUSINESS_CONFIG })
         }
       ]
     }

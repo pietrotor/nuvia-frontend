@@ -45,9 +45,49 @@ el código muerto y los restos de configuración de otros productos. Lo que qued
 infraestructura: guards de auth, layout con sidebar, `RouterManager`, hooks compartidos y la capa de axios.
 
 El plan de construcción por fases está en [../docs/frontend-panel-v1.md](../docs/frontend-panel-v1.md).
-El feature `auth/` todavía modela roles de otro producto (`ADMIN`/`USER`, `roles` como array): se reescribe
-contra `/auth/login` y `/auth/me` con los roles de Nuvi (`owner`, `staff`, `superadmin`) en la fase F2.
+`auth/` ya habla el contrato de Nuvi: `role` singular con `owner` / `staff` / `superadmin`, y el login
+responde `{ token, user }`.
 
 Los tokens de color del design system están conectados al Tailwind de la app
 ([tailwind.config.js](tailwind.config.js)): usá `bg-background`, `text-muted-foreground`,
-`border-border` y no inventes colores sueltos.
+`border-border` y no inventes colores sueltos. Tailwind corre con `important: true` porque el
+`ThemeProvider` del design system inyecta estilos globales que si no ganan por especificidad.
+
+### Agenda
+
+`features/appointments/` es la pantalla principal del panel. Sobre lo que ya está construido:
+
+- La librería de calendario es **react-big-calendar**, y solo se importa dentro de
+  `components/AgendaCalendar/`. El resto de la app habla con ese wrapper en términos de dominio
+  (citas, bloqueos, profesionales), nunca de `Event` ni de `resourceId`.
+- **Todas las horas se pintan en la zona del negocio**, no en la del navegador: `useBusinessTimezone`
+  la resuelve desde el tenant y `toBusinessWallClock` mueve cada instante al reloj de pared. Las
+  `Date` que salen de ahí son solo para pintar — nunca las mandes de vuelta a la API.
+- Los estilos de la grilla viven en `src/index.css` bajo `.agenda-calendar` porque son overrides del
+  CSS de la librería; la escala semántica de estados está en `constants/` hasta que el design system
+  tenga variantes de `Badge` más allá de neutral y destructive.
+- Día, vista y profesional viven en la URL (`useAgendaFilters`), así una recepcionista puede compartir
+  o recargar exactamente la pantalla que está mirando.
+- `GET /appointments` filtra por día (`from` / `to` como `yyyy-MM-dd`), pero `GET /schedule-blocks`
+  filtra por instante y exige `to > from`: por eso el hook expone `range` e `instantRange` por separado.
+- Para llenar la agenda en desarrollo: `scripts/dev/seed-demo-agenda.sql` en el backend.
+
+#### La agenda se actualiza sola
+
+`useAgendaLiveUpdates` mantiene abierto el stream de eventos del panel (`GET /events`) e invalida las
+queries de agenda cuando llega un aviso. Detalles que importan si tocás esto:
+
+- El cliente vive en `lib/event-stream.ts` y usa **`fetch` + `ReadableStream`, no `EventSource`**: la API
+  nativa no puede mandar el header `Authorization` y la alternativa sería el token en la query string,
+  donde queda en logs y en el historial. Ver [`docs/plans/realtime-agenda-sse.md`](../docs/plans/realtime-agenda-sse.md).
+- El servidor solo avisa **que** algo cambió; nunca manda entidades. El refetch va por el REST de
+  siempre, así que la disponibilidad se sigue calculando en un solo lugar y recibir el mismo aviso dos
+  veces es inofensivo.
+- Se invalida también **en cada reconexión**, porque el bus entrega a lo sumo una vez: un evento
+  publicado mientras el cliente estaba caído no se reenvía nunca.
+- Hay un `refetchInterval` de 5 minutos como piso, para el caso de un stream vivo pero sordo. El
+  `staleTime: Infinity` global del starter **no** se toca: la agenda pisa el suyo por query.
+- Un solo stream para toda la app, no uno por feature: bajo HTTP/1.1 el navegador solo permite 6
+  conexiones por origen contando pestañas.
+- Ojo con los tests de navegador: `waitUntil: 'networkidle'` **nunca** se cumple con el stream abierto.
+  Usá `domcontentloaded` y esperas explícitas.

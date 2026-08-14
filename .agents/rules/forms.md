@@ -11,7 +11,7 @@ paths:
 
 ```tsx
 const { register, handleSubmit, formState: { errors } } = useForm<IServiceForm>({
-  defaultValues: { name: '', durationMinutes: 60, price: 0, requiresDeposit: false }
+  defaultValues: { name: '', durationMinutes: 60, price: '', requiresDeposit: false }
 })
 ```
 
@@ -21,13 +21,16 @@ Reglas declaradas en el `register`/`Controller`, con los mensajes desde `@/utils
 
 ```tsx
 // BIEN
-{...register('price', {
+{...register('phoneE164', {
   required: MESSAGE_VALIDATION_ERRORS.required,
-  min: { value: 1, message: MESSAGE_VALIDATION_ERRORS.invalidAmount }
+  pattern: {
+    value: PATTERNS.phoneE164,
+    message: MESSAGE_VALIDATION_ERRORS.invalidPhone
+  }
 })}
 
 // MAL — el mismo mensaje escrito distinto en cada form
-{...register('price', { required: 'Este campo es obligatorio' })}
+{...register('phoneE164', { required: 'Este campo es obligatorio' })}
 ```
 
 Si el mensaje que necesitás no está en el archivo de mensajes, agregalo ahí. Los mensajes son parte del producto: tono claro, español de Bolivia.
@@ -45,7 +48,9 @@ Para componentes controlados del design system usá `Controller`, no `register` 
 
 ## Dinero
 
-Los montos se editan en Bolivianos con dos decimales y se envían al backend como número, no como string formateado. No uses `parseFloat` sobre un valor ya formateado con separador de miles: parseá el valor crudo del input.
+La moneda es configuración del tenant (`BusinessConfig.currency`, `BOB` por defecto), así que **no escribas «Bs» a mano en ningún formulario**. La API devuelve los montos como `{ amount, currency, symbol }`, donde `amount` es un string decimal —nunca un float, que pierde centavos— y `symbol` es el que hay que mostrar. Para leerlos usá `formatMoney` de `@/utils/formatMoney`.
+
+Al escribir también va como string decimal (`'150.00'`, hasta dos decimales), no como número: los endpoints lo validan con ese formato. No uses `parseFloat` sobre un valor ya formateado con separador de miles; mandá el valor crudo del input.
 
 ## Al enviar
 
