@@ -7,8 +7,7 @@ import {
   CardTitle,
   Input,
   Label,
-  Selector,
-  Skeleton
+  Selector
 } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -29,6 +28,7 @@ import {
   useRemoveServiceFromBranch
 } from '../../services'
 import type { IBranchServiceOffer, IOfferServiceFormValues } from '../../types'
+import { BranchRowsSkeleton } from '../BranchRowsSkeleton'
 
 interface IBranchServiceRow {
   offer: IBranchServiceOffer
@@ -142,9 +142,8 @@ export const BranchServicesSection = ({
 
         <CardContent className="flex flex-col gap-6">
           {isLoading ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
+            <div aria-busy="true">
+              <BranchRowsSkeleton />
             </div>
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">

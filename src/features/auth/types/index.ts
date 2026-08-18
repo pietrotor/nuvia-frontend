@@ -1,7 +1,34 @@
+import type { AppointmentStatusEnum } from '@/features/appointments/types'
+
 export interface ILoginForm {
   email: string
   password: string
   rememberMe: boolean
+}
+
+export interface ILoginAgendaEntry {
+  // HH:mm so rows and the now line order by string compare
+  time: string
+  client: string
+  service: string
+  status: AppointmentStatusEnum
+  // Slot the assistant books in the conversation; lands while the loop runs
+  isJustBooked?: boolean
+}
+
+export interface ILoginStoryScenario {
+  client: string
+  assistant: string
+  booked: ILoginAgendaEntry
+}
+
+// Ordered so a step can be compared with `>=`
+export enum LoginStoryStepEnum {
+  IDLE = 0,
+  CLIENT = 1,
+  TYPING = 2,
+  ASSISTANT = 3,
+  BOOKED = 4
 }
 
 export interface ILoginRequest {

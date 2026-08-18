@@ -107,6 +107,18 @@ export interface IWhatsAppFormValues {
   whatsappPhone: string
 }
 
+/** Live Evolution session status — not the DB identity flag on IBusinessConfig. */
+export interface IWhatsAppSessionStatus {
+  configured: boolean
+  connected: boolean
+  phoneNumber?: string
+}
+
+export interface IWhatsAppSessionQr {
+  qrBase64?: string
+  pairingCode?: string
+}
+
 export interface IBusinessFormValues {
   logoUrl: string
   currency: CurrencyCodeEnum

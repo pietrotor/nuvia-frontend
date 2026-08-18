@@ -1,31 +1,44 @@
-import { Alert, Button, Skeleton } from 'design-system-eduno'
+import {
+  Alert,
+  Button,
+  ClipboardList,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
+} from 'design-system-eduno'
+import { DateTime } from 'luxon'
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { DetailHeader } from '@/components/DetailHeader'
-import { DetailSection } from '@/components/DetailSection'
 import { StatusBadge } from '@/components/StatusBadge'
-import { WeeklySchedule } from '@/components/WeeklySchedule'
 import { AppointmentActivitySection } from '@/features/appointments/components/AppointmentActivitySection'
 import { AppointmentDetailDrawer } from '@/features/appointments/components/AppointmentDetailDrawer'
-import { AppointmentHistorySummary } from '@/features/appointments/components/AppointmentHistorySummary'
 import type { IAppointment } from '@/features/appointments/types'
+import { countOccupiedOnDay } from '@/features/appointments/utils/countOccupiedOnDay'
 import { summarizeAppointmentHistory } from '@/features/appointments/utils/summarizeAppointmentHistory'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
 import { routerManager } from '@/routes'
-import { WEEKDAYS } from '@/types/schedule.types'
 import { AppRoutesEnum } from '@/utils/constants/routes'
-import { formatMoney } from '@/utils/formatMoney'
+import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 
 import { ProfessionalAvatar } from '../../components/ProfessionalAvatar'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { PROFESSIONALS_COPY } from '../../constants'
 import { useProfessional, useProfessionalAppointments } from '../../services'
+import { ProfessionalScheduleSection } from './components/ProfessionalScheduleSection'
+import { ProfessionalServicesSection } from './components/ProfessionalServicesSection'
+import { ProfessionalSummarySection } from './components/ProfessionalSummarySection'
+import { ProfessionalDetailSkeleton } from './Skeleton'
+import { agendaLinkForProfessional } from './utils/agendaLinkForProfessional'
+import { isProfessionalDetailTab } from './utils/isProfessionalDetailTab'
 
 export const ProfessionalDetailPage = () => {
   const { professionalId } = useParams<{ professionalId: string }>()
+  const [searchParams, setSearchParams] = useSearchParams()
   const timeZone = useBusinessTimezone()
   const { branch } = useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })
@@ -36,6 +49,10 @@ export const ProfessionalDetailPage = () => {
   const servicesQuery = useServices()
   const [isEditing, setIsEditing] = useState(false)
   const [selected, setSelected] = useState<IAppointment | null>(null)
+  const requestedTab = searchParams.get('tab')
+  const activeTab = isProfessionalDetailTab(requestedTab)
+    ? requestedTab
+    : 'summary'
 
   const branchProfessional = useMemo(
     () =>
@@ -61,14 +78,49 @@ export const ProfessionalDetailPage = () => {
     () => summarizeAppointmentHistory(appointments),
     [appointments]
   )
-  // With nothing closed yet the summary is three zeros, which says less than no section.
-  const hasClosedHistory =
-    counts.attended + counts.noShow + counts.cancelled > 0
 
   const professional = professionalQuery.data
-  const openDays = branchProfessional
-    ? WEEKDAYS.filter(day => branchProfessional.weeklyHours[day] !== null).length
-    : 0
+  const weeklyHours = branchProfessional?.weeklyHours ?? null
+
+  // Somebody off the book has no "today": the shift would read as a promise the agenda is
+  // not going to keep.
+  const todayShift =
+    professional?.isActive && weeklyHours
+      ? weeklyHours[toBusinessWeekday(timeZone)]
+      : null
+  const headerMeta = () => {
+    if (!professional || !branchProfessional) return null
+    if (!todayShift) return PROFESSIONALS_COPY.detail.todayClosedMeta
+
+    const load =
+      historyQuery.isLoading || historyQuery.error
+        ? null
+        : countOccupiedOnDay(
+            appointments,
+            timeZone,
+            DateTime.now().setZone(timeZone)
+          )
+
+    return PROFESSIONALS_COPY.detail.todayMeta(
+      PROFESSIONALS_COPY.today.shift(todayShift.start, todayShift.end),
+      load
+    )
+  }
+
+  const historyError = historyQuery.error ? (
+    <Alert variant="destructive">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span>{PROFESSIONALS_COPY.historyLoadError}</span>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => void historyQuery.refetch()}
+        >
+          {PROFESSIONALS_COPY.retry}
+        </Button>
+      </div>
+    </Alert>
+  ) : null
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-0">
@@ -86,22 +138,25 @@ export const ProfessionalDetailPage = () => {
             />
           ) : null
         }
-        meta={
-          professional && branchProfessional
-            ? PROFESSIONALS_COPY.detail.summary(
-                offeredServices.length,
-                openDays
-              )
-            : null
-        }
+        meta={headerMeta()}
         badges={
           professional ? <StatusBadge isActive={professional.isActive} /> : null
         }
         actions={
-          professional && branchProfessional && branch ? (
-            <Button onClick={() => setIsEditing(true)}>
-              {PROFESSIONALS_COPY.edit}
-            </Button>
+          professional && branchProfessional && branch && professionalId ? (
+            <>
+              <Button asChild>
+                <Link
+                  to={agendaLinkForProfessional({ professionalId, timeZone })}
+                >
+                  <ClipboardList className="size-4" />
+                  {PROFESSIONALS_COPY.detail.viewInAgenda}
+                </Link>
+              </Button>
+              <Button variant="outline" onClick={() => setIsEditing(true)}>
+                {PROFESSIONALS_COPY.edit}
+              </Button>
+            </>
           ) : null
         }
       />
@@ -119,89 +174,67 @@ export const ProfessionalDetailPage = () => {
             </Button>
           </div>
         </Alert>
-      ) : professionalQuery.isLoading || !professional ? (
-        <div className="flex flex-col gap-4" aria-busy="true">
+      ) : professionalQuery.isLoading || !professional || !professionalId ? (
+        <div aria-busy="true">
           <span className="sr-only">{PROFESSIONALS_COPY.loadingDetail}</span>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-72 w-full" />
+          <ProfessionalDetailSkeleton />
         </div>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,44rem)] lg:gap-12">
-          <div className="flex flex-col gap-8">
-            <DetailSection title={PROFESSIONALS_COPY.detail.schedule}>
-              {team.isLoading ? (
-                <Skeleton className="h-56 w-full rounded-lg" />
-              ) : branchProfessional ? (
-                <WeeklySchedule
-                  weeklyHours={branchProfessional.weeklyHours}
-                  closedLabel={PROFESSIONALS_COPY.detail.closed}
-                />
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  {PROFESSIONALS_COPY.detail.noAssignment}
-                </p>
-              )}
-            </DetailSection>
+        <Tabs
+          value={activeTab}
+          onValueChange={value => {
+            if (!isProfessionalDetailTab(value)) return
 
-            <DetailSection
-              title={PROFESSIONALS_COPY.detail.services}
-              count={servicesQuery.isLoading ? undefined : offeredServices.length}
-            >
-              {servicesQuery.isLoading ? (
-                <Skeleton className="h-20 w-full rounded-lg" />
-              ) : offeredServices.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {PROFESSIONALS_COPY.detail.noServices}
-                </p>
-              ) : (
-                <ul className="flex flex-col divide-y divide-border">
-                  {offeredServices.map(service => (
-                    <li
-                      key={service.id}
-                      className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                    >
-                      <span className="min-w-0 truncate text-sm text-foreground">
-                        {service.name}
-                      </span>
-                      <span className="flex shrink-0 items-baseline gap-2 text-xs tabular-nums">
-                        <span className="text-muted-foreground">
-                          {service.durationMinutes} min
-                        </span>
-                        <span className="font-medium text-foreground">
-                          {formatMoney(service.price)}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </DetailSection>
-
-            {historyQuery.isLoading || hasClosedHistory ? (
-              <DetailSection title={PROFESSIONALS_COPY.detail.record}>
-                <AppointmentHistorySummary
-                  counts={counts}
-                  isLoading={historyQuery.isLoading}
-                />
-              </DetailSection>
-            ) : null}
+            const next = new URLSearchParams(searchParams)
+            if (value === 'summary') next.delete('tab')
+            else next.set('tab', value)
+            setSearchParams(next, { replace: true })
+          }}
+          className="flex flex-col gap-6"
+        >
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <TabsList>
+              <TabsTrigger value="summary">
+                {PROFESSIONALS_COPY.tabs.summary}
+              </TabsTrigger>
+              <TabsTrigger value="appointments">
+                {PROFESSIONALS_COPY.tabs.appointments}
+                {counts.total > 0 ? (
+                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                    {counts.total}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger value="services">
+                {PROFESSIONALS_COPY.tabs.services}
+                {offeredServices.length > 0 ? (
+                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                    {offeredServices.length}
+                  </span>
+                ) : null}
+              </TabsTrigger>
+              <TabsTrigger value="schedule">
+                {PROFESSIONALS_COPY.tabs.schedule}
+              </TabsTrigger>
+            </TabsList>
           </div>
 
-          <div className="min-w-0">
-            {historyQuery.error ? (
-              <Alert variant="destructive">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span>{PROFESSIONALS_COPY.historyLoadError}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void historyQuery.refetch()}
-                  >
-                    {PROFESSIONALS_COPY.retry}
-                  </Button>
-                </div>
-              </Alert>
-            ) : (
+          <TabsContent value="summary">
+            {historyError ?? (
+              <ProfessionalSummarySection
+                weeklyHours={weeklyHours}
+                isScheduleLoading={team.isLoading}
+                appointments={appointments}
+                counts={counts}
+                timeZone={timeZone}
+                isLoading={historyQuery.isLoading}
+                onSelectAppointment={setSelected}
+              />
+            )}
+          </TabsContent>
+
+          <TabsContent value="appointments">
+            {historyError ?? (
               <AppointmentActivitySection
                 appointments={appointments}
                 timeZone={timeZone}
@@ -212,13 +245,30 @@ export const ProfessionalDetailPage = () => {
                 onSelect={setSelected}
               />
             )}
-          </div>
-        </div>
+          </TabsContent>
+
+          <TabsContent value="services">
+            <ProfessionalServicesSection
+              services={offeredServices}
+              isLoading={servicesQuery.isLoading}
+            />
+          </TabsContent>
+
+          <TabsContent value="schedule">
+            <ProfessionalScheduleSection
+              branchId={branch?.id ?? null}
+              professionalId={professionalId}
+              weeklyHours={weeklyHours}
+              isLoading={team.isLoading}
+            />
+          </TabsContent>
+        </Tabs>
       )}
 
       <AppointmentDetailDrawer
         appointment={selected}
         professionals={team.professionals}
+        services={servicesQuery.data ?? []}
         timeZone={timeZone}
         branchId={branch?.id}
         onClose={() => setSelected(null)}

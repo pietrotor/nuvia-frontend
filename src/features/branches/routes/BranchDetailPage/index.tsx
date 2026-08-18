@@ -1,7 +1,6 @@
 import {
   Alert,
   Button,
-  Skeleton,
   Tabs,
   TabsContent,
   TabsList,
@@ -19,6 +18,7 @@ import { BranchServicesSection } from '../../components/BranchServicesSection'
 import { BranchTeamSection } from '../../components/BranchTeamSection'
 import { BRANCHES_COPY } from '../../constants'
 import { useBranch } from '../../services'
+import { BranchDetailSkeleton } from './Skeleton'
 
 export const BranchDetailPage = () => {
   const { branchId } = useParams<{ branchId: string }>()
@@ -47,10 +47,9 @@ export const BranchDetailPage = () => {
           </div>
         </Alert>
       ) : branchQuery.isLoading || !branchQuery.data || !branchId ? (
-        <div className="flex flex-col gap-3" aria-busy="true">
+        <div aria-busy="true">
           <span className="sr-only">{BRANCHES_COPY.loadingDetail}</span>
-          <Skeleton className="h-10 w-64" />
-          <Skeleton className="h-72 w-full" />
+          <BranchDetailSkeleton />
         </div>
       ) : (
         <Tabs defaultValue="data" className="flex flex-col gap-4">

@@ -82,11 +82,15 @@ Reglas que se derivan de esto:
   es una línea, no una caja. Lo que no va es cerrar los cuatro lados adentro de otra caja.
 - Los controles con borde propio (botones `outline`, chips `rounded-full`, segmented controls,
   inputs) no cuentan como superficie: son controles. No los envuelvas en otro `div` con borde.
-- Un solo nivel de sombra en la pantalla, y suave (`shadow-sm`). Sin sombras apiladas.
+- Un solo nivel de sombra en la pantalla (`shadow-surface`, y `shadow-surface-raised` cuando la
+  superficie responde al puntero). Sin sombras apiladas ni `shadow-sm/md/lg` de Tailwind.
 
 Antes de agregar `border` a un `div`, preguntate qué información aporta esa línea. Si la respuesta
-es "separar visualmente", usá espacio. Si es "esto es una pieza aparte en la que se puede hacer
-clic", ahí sí es una superficie.
+es "separar visualmente", usá espacio o un cambio de tono. Si es "esto es una pieza aparte en la
+que se puede hacer clic", es una superficie: se dibuja con `shadow-surface`, no con un borde.
+
+Cómo se le da profundidad y jerarquía a una superficie sin volver a llenarla de líneas está en
+[ui-depth-and-hierarchy.md](ui-depth-and-hierarchy.md).
 
 ## Mobile-first
 

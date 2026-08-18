@@ -11,9 +11,14 @@ export type {
   IAgendaSlotSelection
 } from './AgendaCalendar/types'
 export { AgendaFilters } from './AgendaFilters'
-export type { IAgendaFiltersProps } from './AgendaFilters/types'
-export { AgendaLegend } from './AgendaLegend'
-export { AgendaLegendControl } from './AgendaLegendControl'
+export type {
+  IAgendaFilterSelection,
+  IAgendaFiltersProps
+} from './AgendaFilters/types'
+export { AgendaProfessionalOrderSheet } from './AgendaProfessionalOrderSheet'
+export type { IAgendaProfessionalOrderSheetProps } from './AgendaProfessionalOrderSheet/types'
+export { AgendaStatusFilter } from './AgendaStatusFilter'
+export type { IAgendaStatusFilterProps } from './AgendaStatusFilter/types'
 export { AppointmentDetailDrawer } from './AppointmentDetailDrawer'
 export type { IAppointmentDetailDrawerProps } from './AppointmentDetailDrawer/types'
 export { AppointmentFormDrawer } from './AppointmentFormDrawer'

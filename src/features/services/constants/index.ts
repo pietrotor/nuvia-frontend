@@ -34,6 +34,13 @@ export const SERVICES_COPY = {
   depositPercent: (percent: number) => `Seña ${percent}%`,
   fields: {
     name: 'Nombre',
+    description: 'Descripción',
+    descriptionHint:
+      'Opcional. Ayuda al agente a entender de qué trata el servicio.',
+    keywords: 'Cómo lo puede pedir una clienta',
+    keywordsHint:
+      'Separá con comas: masaje chino, descontracturante, piedras…',
+    keywordsPlaceholder: 'masaje chino, descontracturante',
     duration: 'Duración (minutos)',
     price: 'Precio',
     requiresDeposit: 'Pide seña',

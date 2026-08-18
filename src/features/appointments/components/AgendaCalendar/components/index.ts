@@ -1,4 +1,6 @@
 export { AgendaDayHeader } from './AgendaDayHeader'
+export { AgendaDayStrip } from './AgendaDayStrip'
+export type { IAgendaDayStripProps } from './AgendaDayStrip/types'
 export { AgendaEntryCard } from './AgendaEntryCard'
 export type { IAgendaEntryCardProps } from './AgendaEntryCard/types'
 export { AgendaEntryTooltip } from './AgendaEntryTooltip'

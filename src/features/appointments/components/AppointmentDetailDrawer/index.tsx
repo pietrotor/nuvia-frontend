@@ -4,7 +4,6 @@ import {
   CalendarDays,
   Clock,
   Drawer,
-  Skeleton,
   Smartphone,
   Sparkles,
   User
@@ -29,6 +28,7 @@ import { availableActions } from '../../utils/availableActions'
 import { AppointmentDurationField } from '../AppointmentDurationField'
 import { ConfirmActionDialog } from '../ConfirmActionDialog'
 import { RescheduleAppointmentDrawer } from '../RescheduleAppointmentDrawer'
+import { AppointmentDetailDrawerSkeleton } from './Skeleton'
 import type { IAppointmentDetailDrawerProps } from './types'
 
 interface IDetailRowProps {
@@ -53,6 +53,7 @@ const DetailRow = ({ icon, label, action, children }: IDetailRowProps) => (
 export const AppointmentDetailDrawer = ({
   appointment,
   professionals,
+  services,
   timeZone,
   branchId,
   isLoading = false,
@@ -94,9 +95,8 @@ export const AppointmentDetailDrawer = ({
         title="Cargando la cita…"
         size="sm"
       >
-        <div className="flex flex-col gap-3">
-          <Skeleton className="h-6 w-28" />
-          <Skeleton className="h-40 w-full" />
+        <div aria-busy="true">
+          <AppointmentDetailDrawerSkeleton />
         </div>
       </Drawer>
     )
@@ -288,6 +288,7 @@ export const AppointmentDetailDrawer = ({
         <RescheduleAppointmentDrawer
           appointment={appointment}
           professionals={professionals}
+          services={services}
           timeZone={timeZone}
           branchId={branchId}
           isPending={isPending}

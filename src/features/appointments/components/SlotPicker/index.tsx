@@ -116,9 +116,23 @@ export const SlotPicker = ({
             Elegí el servicio y la profesional para ver los horarios libres.
           </p>
         ) : slotsQuery.isLoading ? (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div
+            className="grid grid-cols-3 gap-2 sm:grid-cols-4"
+            aria-busy="true"
+          >
             {SKELETON_SLOTS.map(index => (
-              <Skeleton key={index} className="h-9" />
+              // Bordered and empty, like the buttons they stand in for: filled blocks
+              // read as hours that are already taken.
+              <div
+                key={index}
+                aria-hidden
+                className="grid h-9 place-items-center rounded-md border border-border"
+              >
+                <Skeleton
+                  className="h-3 w-10 rounded-sm"
+                  style={{ animationDelay: `${index * 60}ms` }}
+                />
+              </div>
             ))}
           </div>
         ) : slotsQuery.error ? (

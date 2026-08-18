@@ -1,33 +1,28 @@
-import type { TWeekday, TWeeklyHours } from '@/types/schedule.types'
 import { WEEKDAYS } from '@/types/schedule.types'
 import { cn } from '@/utils/cn'
 import { WEEKDAY_INITIAL, WEEKDAY_LABEL } from '@/utils/constants/weekdays'
-
-interface IWeekStripProps {
-  weeklyHours: TWeeklyHours
-  /** The day the business is standing on, marked with the only accent of the strip. */
-  today?: TWeekday | null
-  closedLabel: string
-  /** Drops the accent when the shift is not being offered any more. */
-  isMuted?: boolean
-  className?: string
-}
+import type { IWeekStripProps } from './types'
 
 /**
- * The week as a shape: seven cells, filled on the days there is a shift. It answers
- * "¿qué días viene?" at a glance across a whole grid of people, which a sentence like
- * "Lun a Vie 09:00 a 19:00" cannot do. Today is the single accent, so the same column
- * lights up on every card and the eye reads the day of the business first. The hours live
- * in the ficha, and every cell says them out loud so nothing depends on reading a fill.
+ * The week as a shape: seven letters, the ones with a shift in full ink and the closed days
+ * almost gone. It answers "¿qué días viene?" at a glance across a whole grid of people,
+ * which a sentence like "Lun a Vie 09:00 a 19:00" cannot do.
+ *
+ * The days are told apart by weight and colour rather than by seven little boxes: filled
+ * cells turn the strip into a row of chips that shouts louder than the name of the person
+ * above it. Only today is drawn, so the same column lights up on every card and the eye
+ * reads the day of the business first. The hours live in the ficha, and every letter says
+ * them out loud so nothing depends on reading a shade of grey.
  */
 export const WeekStrip = ({
   weeklyHours,
   today,
   closedLabel,
   isMuted = false,
+  label,
   className
 }: IWeekStripProps) => (
-  <ul className={cn('flex gap-1', className)}>
+  <ul className={cn('flex items-center gap-0.5', className)} aria-label={label}>
     {WEEKDAYS.map(day => {
       const shift = weeklyHours[day]
       const isToday = day === today
@@ -36,13 +31,13 @@ export const WeekStrip = ({
         <li
           key={day}
           className={cn(
-            'grid size-7 place-items-center rounded-md text-xs',
+            'grid size-6 place-items-center rounded-full text-[11px] leading-none',
             shift
-              ? 'font-medium text-foreground'
+              ? 'font-semibold text-foreground'
               : 'text-muted-foreground/50',
-            shift && (isMuted ? 'bg-muted/60 text-muted-foreground' : 'bg-muted'),
-            isToday && !isMuted && shift && 'bg-primary text-primary-foreground',
-            isToday && !shift && 'ring-1 ring-inset ring-border'
+            isToday && (shift && !isMuted
+              ? 'bg-primary text-primary-foreground'
+              : 'bg-foreground/[0.07]')
           )}
         >
           <span aria-hidden>{WEEKDAY_INITIAL[day]}</span>

@@ -60,6 +60,19 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)'
       },
+      // Depth of the panel, in two steps. The hairline is part of the shadow instead of a
+      // `border`, so an edge costs no layout and stays softer than `border-border`; a card
+      // that opens something goes up one step under the pointer. Everything is tied to
+      // `--foreground`, so the scale follows the theme instead of a fixed grey.
+      //
+      // The keys must not collide with a colour name: `shadow-card` would also match
+      // `boxShadowColor: card`, and Tailwind emits both, leaving a white shadow.
+      boxShadow: {
+        surface:
+          '0 0 0 1px hsl(var(--foreground) / 0.08), 0 1px 2px -1px hsl(var(--foreground) / 0.1), 0 8px 20px -14px hsl(var(--foreground) / 0.25)',
+        'surface-raised':
+          '0 0 0 1px hsl(var(--foreground) / 0.1), 0 10px 24px -10px hsl(var(--foreground) / 0.22)'
+      },
       fontFamily: {
         sans: ['Poppins', 'system-ui', 'sans-serif']
       }

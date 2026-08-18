@@ -13,5 +13,6 @@ export enum AppRoutesEnum {
   BRANCH_DETAIL = 'BranchDetail',
   USERS = 'Users',
   BUSINESS_CONFIG = 'BusinessConfig',
-  WHATSAPP_SESSION = 'WhatsappSession'
+  WHATSAPP_SESSION = 'WhatsappSession',
+  AGENT_TRACES = 'AgentTraces'
 }

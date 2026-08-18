@@ -15,11 +15,23 @@ export {
   useOfferServiceAtBranch
 } from './useOfferServiceAtBranch'
 export {
+  getProfessionalServiceWindows,
+  useProfessionalServiceWindows
+} from './useProfessionalServiceWindows'
+export {
   removeProfessionalFromBranch,
   useRemoveProfessionalFromBranch
 } from './useRemoveProfessionalFromBranch'
+export {
+  removeProfessionalServiceWindow,
+  useRemoveProfessionalServiceWindow
+} from './useRemoveProfessionalServiceWindow'
 export {
   removeServiceFromBranch,
   useRemoveServiceFromBranch
 } from './useRemoveServiceFromBranch'
 export { updateBranch, useUpdateBranch } from './useUpdateBranch'
+export {
+  upsertProfessionalServiceWindow,
+  useUpsertProfessionalServiceWindow
+} from './useUpsertProfessionalServiceWindow'

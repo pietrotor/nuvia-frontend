@@ -3,6 +3,8 @@ import type { IMoney } from '@/types'
 export interface IService {
   id: string
   name: string
+  description: string | null
+  keywords: string[]
   durationMinutes: number
   price: IMoney
   requiresDeposit: boolean
@@ -16,6 +18,8 @@ export interface IService {
 
 export interface ICreateServicePayload {
   name: string
+  description?: string | null
+  keywords?: string[]
   durationMinutes: number
   price: string
   requiresDeposit?: boolean
@@ -30,6 +34,8 @@ export type TUpdateServicePayload = Partial<ICreateServicePayload>
 
 export interface IServiceFormValues {
   name: string
+  description: string
+  keywordsText: string
   durationMinutes: number
   price: string
   requiresDeposit: boolean

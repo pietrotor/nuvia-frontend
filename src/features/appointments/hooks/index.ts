@@ -1,5 +1,7 @@
 export * from './useAgendaFilters'
 export * from './useAgendaLiveUpdates'
+export * from './useAgendaProfessionalOrder'
+export * from './useAgendaShortcuts'
 export * from './useAppointmentActions'
 export * from './useAppointmentForm'
 export * from './useAppointmentMove'

@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { useAuthenticatedImage } from '@/hooks/useAuthenticatedImage'
 import { cn } from '@/utils/cn'
 
+import { getAvatarTint } from './utils/getAvatarTint'
+
 const toInitials = (name: string): string =>
   name
     .trim()
@@ -15,6 +17,8 @@ const toInitials = (name: string): string =>
 interface IProfessionalAvatarProps {
   name: string
   avatarUrl?: string | null
+  /** Someone off the book: the identity tint drops to plain neutral. */
+  isMuted?: boolean
   className?: string
   fallbackClassName?: string
 }
@@ -22,21 +26,25 @@ interface IProfessionalAvatarProps {
 export const ProfessionalAvatar = ({
   name,
   avatarUrl,
+  isMuted = false,
   className,
   fallbackClassName
 }: IProfessionalAvatarProps) => {
   const imageSrc = useAuthenticatedImage(avatarUrl)
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null)
+  const tint = getAvatarTint(name, isMuted)
 
   return (
-    <Avatar className={cn('size-8', className)}>
+    <Avatar className={cn('size-8 ring-1 ring-inset', tint.ring, className)}>
       {/* The initials sit underneath the photo instead of taking turns with it. The
           `AvatarImage` of the library only appears once the picture has loaded, which
           leaves the circle empty for a frame every time one of these mounts — and on the
           agenda they mount by the dozen. */}
       <AvatarFallback
         className={cn(
-          'bg-primary/10 text-xs font-semibold text-primary',
+          'text-xs font-semibold',
+          tint.fallbackBg,
+          tint.fallbackText,
           fallbackClassName
         )}
       >

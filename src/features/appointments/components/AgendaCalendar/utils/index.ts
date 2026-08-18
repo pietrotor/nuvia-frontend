@@ -5,6 +5,9 @@ export { toAgendaEntries } from './toAgendaEntries'
 export { toEntryTiming } from './toEntryTiming'
 export type { IAgendaEntryTiming } from './toEntryTiming/types'
 export { toMinutesOfDay } from './toMinutesOfDay'
+export { toMoveDecision } from './toMoveDecision'
+export { MoveDecisionEnum } from './toMoveDecision/types'
+export type { TMoveDecision } from './toMoveDecision/types'
 export { toSlotAnchor } from './toSlotAnchor'
 export {
   ProfessionalDutyStatusEnum,

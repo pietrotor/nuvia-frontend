@@ -2,6 +2,7 @@ import type { IButtonProps } from 'design-system-eduno'
 
 import {
   AgendaStatusFilterEnum,
+  AgendaViewEnum,
   AppointmentActionEnum,
   AppointmentStatusEnum,
   type TAgendaStatusFilter
@@ -9,63 +10,82 @@ import {
 
 interface IAppointmentStatusMeta {
   label: string
+  /**
+   * What the status means, in the words of somebody who has never used the panel. The
+   * status control doubles as the legend of the grid, and a colour with a one-word label
+   * next to it still does not say what to do about it.
+   */
+  meaning: string
   /** Soft card used inside the calendar grid. */
   event: string
   /** Colour bar that makes the status readable without reading the label. */
   accent: string
-  /** Pill used in the detail panel and the legend. */
+  /** Pill used in the detail panel and the status control. */
   badge: string
   /** A cancelled or released slot is history, not agenda. */
   isDimmed: boolean
 }
 
-// Soft fills lean on the design-system semantic tokens (success / warning / info /
-// destructive / muted). Same hues as before — one definition instead of repeating
-// Tailwind palette classes per status.
+/*
+ * Soft fills lean on the design-system semantic tokens (success / warning / info /
+ * destructive / muted). Same hues as before — one definition instead of repeating
+ * Tailwind palette classes per status.
+ *
+ * The pill prints `text-foreground` rather than its own hue: `success`, `info` and
+ * `destructive` sit between 3:1 and 4:1 against white, which is under the 4.5:1 that
+ * label-sized text needs. The colour moves to the icon, where 3:1 is the bar it has to
+ * clear — the same "colour plus text" split the panel uses everywhere else.
+ */
 export const APPOINTMENT_STATUS_META: Record<
   AppointmentStatusEnum,
   IAppointmentStatusMeta
 > = {
   [AppointmentStatusEnum.CONFIRMED]: {
     label: 'Confirmada',
+    meaning: 'La clienta ya pagó lo que tenía que pagar y la esperamos.',
     event: 'bg-info/10 text-foreground hover:bg-info/15',
     accent: 'bg-info',
-    badge: 'bg-info/15 text-info',
+    badge: 'bg-info/15 text-foreground',
     isDimmed: false
   },
   [AppointmentStatusEnum.PENDING_DEPOSIT]: {
     label: 'Esperando seña',
+    meaning: 'Reservó el horario pero todavía no pagó la seña. Hay que cobrarle.',
     event: 'bg-warning/10 text-foreground hover:bg-warning/15',
     accent: 'bg-warning',
-    badge: 'bg-warning/15 text-warning-foreground',
+    badge: 'bg-warning/15 text-foreground',
     isDimmed: false
   },
   [AppointmentStatusEnum.ATTENDED]: {
     label: 'Atendida',
+    meaning: 'Vino y ya se le hizo el servicio.',
     event: 'bg-success/10 text-foreground hover:bg-success/15',
     accent: 'bg-success',
-    badge: 'bg-success/15 text-success',
+    badge: 'bg-success/15 text-foreground',
     isDimmed: false
   },
   [AppointmentStatusEnum.NO_SHOW]: {
     label: 'Plantón',
+    meaning: 'No vino y no avisó.',
     event: 'bg-destructive/10 text-foreground hover:bg-destructive/15',
     accent: 'bg-destructive',
-    badge: 'bg-destructive/15 text-destructive',
+    badge: 'bg-destructive/15 text-foreground',
     isDimmed: true
   },
   [AppointmentStatusEnum.CANCELLED]: {
     label: 'Cancelada',
+    meaning: 'Se anuló, avisando antes.',
     event: 'bg-muted text-muted-foreground hover:bg-muted',
     accent: 'bg-muted-foreground/50',
-    badge: 'bg-muted text-muted-foreground',
+    badge: 'bg-muted text-foreground',
     isDimmed: true
   },
   [AppointmentStatusEnum.RELEASED]: {
     label: 'Liberada',
+    meaning: 'La seña no llegó a tiempo, así que el horario volvió a estar libre.',
     event: 'bg-muted text-muted-foreground hover:bg-muted',
     accent: 'bg-muted-foreground/40',
-    badge: 'bg-muted text-muted-foreground',
+    badge: 'bg-muted text-foreground',
     isDimmed: true
   }
 }
@@ -112,6 +132,16 @@ export const APPOINTMENT_STATUS_ORDER: AppointmentStatusEnum[] = [
 export const RELEASED_SLOT_STATUSES: AppointmentStatusEnum[] = [
   AppointmentStatusEnum.CANCELLED,
   AppointmentStatusEnum.RELEASED
+]
+
+/**
+ * A cancelled or released hour is a freed hour, and a plantón is not work either: none of
+ * the three say anything about how full the day of a professional is.
+ */
+export const OCCUPIED_STATUSES: AppointmentStatusEnum[] = [
+  AppointmentStatusEnum.PENDING_DEPOSIT,
+  AppointmentStatusEnum.CONFIRMED,
+  AppointmentStatusEnum.ATTENDED
 ]
 
 export const AGENDA_STATUS_FILTER_LABELS: Record<TAgendaStatusFilter, string> = {
@@ -256,7 +286,16 @@ export const RESCHEDULE_FORM_COPY = {
   title: 'Reagendar la cita',
   when: 'Nuevo horario',
   submit: 'Mover la cita',
-  back: 'Volver'
+  back: 'Volver',
+  /* Only the people who perform the service are on the list, so the drawer has to say why
+   * somebody who does have a column on the agenda is missing from it. */
+  onlyEligible: (serviceName: string) =>
+    `Solo aparecen quienes realizan ${serviceName}.`,
+  handoverRequired: (professionalName: string) =>
+    `${professionalName} ya no realiza este servicio, así que hay que pasarle la cita a alguien que sí lo haga.`,
+  noEligibleTitle: 'Nadie realiza este servicio',
+  noEligibleDescription:
+    'Asigná el servicio a alguien del equipo para poder mover esta cita.'
 }
 
 /**
@@ -287,7 +326,7 @@ export const AGENDA_COPY = {
   retry: 'Reintentar',
   newAppointment: 'Nueva cita',
   branchPlaceholder: 'Sucursal',
-  legendAriaLabel: 'Leyenda de estados',
+  branchAriaLabel: 'Sucursal que estás mirando',
   emptyTeamTitle: 'Todavía no hay profesionales',
   emptyTeamDescription:
     'Agregá al equipo para poder ver columnas en el día y agendar citas.',
@@ -298,6 +337,19 @@ export const AGENDA_COPY = {
   emptyAppointmentsAction: 'Nueva cita',
   scrollColumnsHint: (total: number) =>
     `Deslizá para ver los ${total} profesionales`,
+  /* Said while an appointment is in the air: the hatching over the columns that will not
+   * take it has to be readable without being decoded. */
+  dragBlockedHint: (serviceName: string) =>
+    `Rayadas: no realizan ${serviceName}`,
+  professionalOrder: {
+    trigger: 'Ordenar',
+    title: 'Ordenar profesionales',
+    description:
+      'Arrastrá para definir quién aparece primero en las columnas del día. El orden se guarda en este dispositivo.',
+    dragHandleAriaLabel: (name: string) => `Mover a ${name}`,
+    columnDragHandleAriaLabel: (name: string) =>
+      `Reordenar columna de ${name}`
+  },
   slotChoice: {
     title: '¿Qué agregamos acá?',
     appointment: 'Una cita',
@@ -314,21 +366,60 @@ export const AGENDA_COPY = {
     previousYear: 'Año anterior',
     nextYear: 'Año siguiente'
   },
-  previousPeriod: 'Período anterior',
-  nextPeriod: 'Período siguiente',
+  /*
+   * Named after what the arrow actually moves. "Período anterior" is the word of somebody
+   * who wrote the calendar, not of somebody who books hair appointments.
+   */
+  previousPeriod: {
+    [AgendaViewEnum.DAY]: 'Día anterior',
+    [AgendaViewEnum.WEEK]: 'Semana anterior',
+    [AgendaViewEnum.MONTH]: 'Mes anterior'
+  } satisfies Record<AgendaViewEnum, string>,
+  nextPeriod: {
+    [AgendaViewEnum.DAY]: 'Día siguiente',
+    [AgendaViewEnum.WEEK]: 'Semana siguiente',
+    [AgendaViewEnum.MONTH]: 'Mes siguiente'
+  } satisfies Record<AgendaViewEnum, string>,
+  viewLabel: 'Cómo ver la agenda',
   viewBy: (label: string) => `Ver por ${label.toLowerCase()}`,
+  /** Said on the button that is already showing today, instead of switching it off. */
+  onToday: 'Ya estás en hoy',
+  backToToday: 'Volver a hoy',
   loadingStatus: 'Actualizando la agenda',
+  /** What the grid is showing, announced to a screen reader on every jump. */
+  gridRegion: 'Citas del período',
+  showing: (period: string, total: number) =>
+    `${period}. ${total} ${total === 1 ? 'cita' : 'citas'}.`,
+  daysStripLabel: 'Días de la semana',
+  /*
+   * The keyboard shortcut travels inside the tooltip of the control it belongs to, instead
+   * of in a help panel nobody opens: whoever is using the mouse learns it on the way, and
+   * it costs no room in the bar.
+   */
+  withShortcut: (label: string, key: string) => `${label} · ${key}`,
+  statusFilter: {
+    trigger: 'Estados',
+    title: 'Estados de las citas',
+    description:
+      'Cada color de la agenda es un estado. Tocá uno para ver solo esas citas.',
+    all: 'Ver todos los estados',
+    allHint: 'Sin filtro: se ven las citas activas',
+    showingOnly: (count: number) =>
+      count === 1 ? 'Viendo 1 estado' : `Viendo ${count} estados`,
+    triggerAriaLabel: (count: number) =>
+      count === 0
+        ? 'Estados de las citas y qué significa cada color'
+        : `Estados de las citas, ${count === 1 ? '1 estado filtrado' : `${count} estados filtrados`}`
+  },
   filters: {
     trigger: 'Filtros',
-    title: 'Filtrar agenda',
+    title: 'Filtrar por profesional y servicio',
     description:
       'Marcá lo que querés ver. Lo que dejes sin marcar se muestra completo.',
     professional: 'Profesionales',
     service: 'Servicios',
-    status: 'Estados',
     allProfessionals: 'Todo el equipo',
     allServices: 'Todos los servicios',
-    activeStatuses: 'Solo activas',
     searchProfessionals: 'Buscar profesional…',
     searchServices: 'Buscar servicio…',
     noProfessionals: 'Ningún profesional coincide',
@@ -347,8 +438,6 @@ export const AGENDA_COPY = {
       count === 1 ? '1 profesional' : `${count} profesionales`,
     servicesSelected: (count: number) =>
       count === 1 ? '1 servicio' : `${count} servicios`,
-    statusesSelected: (count: number) =>
-      count === 1 ? '1 estado' : `${count} estados`,
     activeCount: (count: number) =>
       count === 1 ? '1 filtro activo' : `${count} filtros activos`,
     remove: (label: string) => `Quitar filtro ${label}`
@@ -376,6 +465,16 @@ export const SCHEDULE_BLOCK_MESSAGES = {
   lifted: 'Liberamos el horario.',
   liftQuestion: '¿Liberar este horario y volver a ofrecerlo?'
 }
+
+/**
+ * Said when an appointment is dropped on somebody who does not perform its service. The
+ * API refuses that move, so the drop never travels: this is the whole answer.
+ */
+export const MOVE_BLOCKED_MESSAGE = (
+  professionalName: string,
+  serviceName: string
+) =>
+  `${professionalName} no realiza ${serviceName}. Pasala a alguien que sí lo haga o cambiá el servicio.`
 
 /** Warning shown when the change fell outside the window the business promised. */
 export const DEPOSIT_AT_RISK_MESSAGE =

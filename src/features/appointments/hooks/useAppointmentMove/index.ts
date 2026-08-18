@@ -2,10 +2,17 @@ import { DateTime } from 'luxon'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { IProfessional } from '@/features/professionals'
+import { useNotifications } from '@/hooks/useNotifications'
 import { fromBusinessWallClock } from '@/utils/fromBusinessWallClock'
 
-import type { IAgendaMove } from '../../components/AgendaCalendar/types'
-import { APPOINTMENT_ACTION_META } from '../../constants'
+import type {
+  IAgendaBlockedMove,
+  IAgendaMove
+} from '../../components/AgendaCalendar/types'
+import {
+  APPOINTMENT_ACTION_META,
+  MOVE_BLOCKED_MESSAGE
+} from '../../constants'
 import {
   AppointmentActionEnum,
   type IAppointment,
@@ -26,6 +33,8 @@ interface IUseAppointmentMoveInput {
 export interface IUseAppointmentMoveResult {
   /** Hand this to the calendar: it records the drop without committing it. */
   start: (move: IAgendaMove) => void
+  /** The drop landed on somebody who cannot take it: nothing is asked, only said. */
+  reject: (blocked: IAgendaBlockedMove) => void
   /** Draws the pending move on the grid while the server is being asked. */
   preview: (appointments: IAppointment[]) => IAppointment[]
   /** The question to confirm, or null when nothing was dropped. */
@@ -47,8 +56,25 @@ export const useAppointmentMove = ({
   professionals
 }: IUseAppointmentMoveInput): IUseAppointmentMoveResult => {
   const [move, setMove] = useState<IAgendaMove | null>(null)
+  const { addWarningNotification } = useNotifications()
 
   const clearMove = useCallback(() => setMove(null), [])
+
+  const reject = useCallback(
+    ({ appointment, professionalId }: IAgendaBlockedMove) => {
+      const professional = professionals.find(
+        ({ id }) => id === professionalId
+      )
+
+      addWarningNotification(
+        MOVE_BLOCKED_MESSAGE(
+          professional?.name ?? appointment.professional.name,
+          appointment.service.name
+        )
+      )
+    },
+    [professionals, addWarningNotification]
+  )
 
   const { reschedule, isPending, depositAtRisk, clearDepositWarning } =
     useAppointmentActions({ onDone: clearMove, onFailed: clearMove })
@@ -109,6 +135,7 @@ export const useAppointmentMove = ({
 
   return {
     start: setMove,
+    reject,
     preview,
     question,
     confirm,

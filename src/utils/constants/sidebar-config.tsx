@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   ClipboardList,
   Layers,
@@ -78,6 +79,20 @@ export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
           allowedRoles: [UserRoleEnum.OWNER],
           onClick: () =>
             routerManager.to({ name: AppRoutesEnum.BUSINESS_CONFIG })
+        }
+      ]
+    },
+    {
+      title: 'Plataforma',
+      icon: <Activity />,
+      routes: [
+        {
+          id: AppRoutesEnum.AGENT_TRACES,
+          title: 'Trazas del agente',
+          icon: <Activity />,
+          isActive: false,
+          allowedRoles: [UserRoleEnum.SUPERADMIN],
+          onClick: () => routerManager.to({ name: AppRoutesEnum.AGENT_TRACES })
         }
       ]
     }

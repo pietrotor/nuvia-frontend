@@ -3,14 +3,14 @@ import {
   Button,
   EmptyState,
   Plus,
-  Selector,
-  Skeleton
+  Selector
 } from 'design-system-eduno'
 import { useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { LoadingOverlay } from '@/components/LoadingOverlay'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
@@ -20,7 +20,8 @@ import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 import {
   AgendaCalendar,
   AgendaFilters,
-  AgendaLegendControl,
+  AgendaProfessionalOrderSheet,
+  AgendaStatusFilter,
   AppointmentDetailDrawer,
   AppointmentFormDrawer,
   ConfirmActionDialog,
@@ -37,15 +38,19 @@ import {
 } from '../../constants'
 import { useAgendaFilters } from '../../hooks/useAgendaFilters'
 import { useAgendaLiveUpdates } from '../../hooks/useAgendaLiveUpdates'
+import { useAgendaProfessionalOrder } from '../../hooks/useAgendaProfessionalOrder'
+import { useAgendaShortcuts } from '../../hooks/useAgendaShortcuts'
 import { useAppointmentMove } from '../../hooks/useAppointmentMove'
 import { useAppointment } from '../../services/useAppointment'
 import { useAppointments } from '../../services/useAppointments'
 import { useScheduleBlocks } from '../../services/useScheduleBlocks'
 import {
   AgendaPanelEnum,
+  AgendaViewEnum,
   AppointmentActionEnum,
   type IScheduleBlock
 } from '../../types'
+import { toAgendaPeriodTitle } from '../../utils/toAgendaPeriodTitle'
 
 // The agent books through WhatsApp while the panel is open, so the agenda cannot sit on
 // the app-wide `staleTime: Infinity`.
@@ -100,6 +105,11 @@ export const Agenda = () => {
   } = useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })
   const servicesQuery = useServices()
+  const {
+    sortProfessionals,
+    reorderVisible,
+    syncWithProfessionals
+  } = useAgendaProfessionalOrder()
 
   const branchOptions = useMemo(
     () => branches.map(({ id, name }) => ({ value: id, label: name })),
@@ -130,9 +140,16 @@ export const Agenda = () => {
   })
 
   const activeProfessionals = useMemo(
-    () => team.professionals.filter(professional => professional.isActive),
-    [team.professionals]
+    () =>
+      sortProfessionals(
+        team.professionals.filter(professional => professional.isActive)
+      ),
+    [team.professionals, sortProfessionals]
   )
+
+  useEffect(() => {
+    syncWithProfessionals(activeProfessionals.map(professional => professional.id))
+  }, [activeProfessionals, syncWithProfessionals])
 
   const columns = useMemo(
     () =>
@@ -143,6 +160,22 @@ export const Agenda = () => {
           ),
     [activeProfessionals, professionalIds]
   )
+
+  const handleProfessionalReorder = (activeId: string, overId: string) => {
+    reorderVisible(
+      columns.map(professional => professional.id),
+      activeId,
+      overId
+    )
+  }
+
+  const handleTeamReorder = (activeId: string, overId: string) => {
+    reorderVisible(
+      activeProfessionals.map(professional => professional.id),
+      activeId,
+      overId
+    )
+  }
 
   const activeServices = useMemo(
     () => (servicesQuery.data ?? []).filter(service => service.isActive),
@@ -197,6 +230,13 @@ export const Agenda = () => {
       branchError
   )
 
+  // A calendar cannot be faked with grey blocks: they read as appointments that are not
+  // there. The grid keeps its own shape and an overlay says it is still filling, but only
+  // while there is genuinely nothing to look at — once a range has been seen, navigating
+  // back to it keeps the old data on screen under the hairline bar of the calendar.
+  const isChromeLoading = isBranchLoading || team.isLoading
+  const isFirstLoad = isChromeLoading || appointmentsQuery.isLoading
+
   const showEmptyPeriod =
     !appointmentsQuery.isLoading &&
     !hasFailed &&
@@ -211,51 +251,120 @@ export const Agenda = () => {
     void queryClient.invalidateQueries({ queryKey: ['professionals'] })
   }
 
+  /* Walking the week from the keyboard, for whoever has a hand on the phone. Off while the
+   * grid has nothing to walk through, so the keys do not move a screen that is still
+   * loading or showing an error. */
+  useAgendaShortcuts({
+    date,
+    view,
+    timeZone,
+    isEnabled: !isFirstLoad && !hasFailed,
+    onDateChange: setDate,
+    onViewChange: setView,
+    onNewAppointment: openBooking
+  })
+
+  /* What the grid is showing, for whoever is not looking at it. Changing the day repaints
+   * everything and says nothing, so the period and how full it is are announced together. */
+  const periodTitle = toAgendaPeriodTitle({ date, view })
+  const announcement = appointmentsQuery.isFetching
+    ? AGENDA_COPY.loadingCount
+    : AGENDA_COPY.showing(periodTitle, appointments.length)
+
+  /* Column order only exists in the day view, where the columns do. Offering it over a
+   * month grid is a control that cannot do anything. */
+  const canOrderColumns =
+    view === AgendaViewEnum.DAY && activeProfessionals.length >= 2
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:p-0">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
+      {/* Two zones, and this is the first: what is being looked at. The bar inside the
+        * calendar owns *when*. Everything that used to sit on a row of its own — the legend,
+        * the two loose buttons — is a control here now, so the grid starts one row higher. */}
+      <header className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+            <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {AGENDA_COPY.title}
             </h1>
-            <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+            <p aria-hidden className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
               {appointmentsQuery.isLoading
                 ? AGENDA_COPY.loadingCount
                 : AGENDA_COPY.count(appointments.length)}
             </p>
+            {/* Changing the day repaints the whole grid and says nothing out loud. The
+              * period travels with the count because "3 citas" on its own does not tell
+              * you which day answered. */}
+            <p role="status" aria-live="polite" className="sr-only">
+              {announcement}
+            </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            {showBranchSelector && branch ? (
-              <div className="w-[11rem] sm:w-[14rem]">
-                <Selector
-                  options={branchOptions}
-                  value={branch.id}
-                  onValueChange={setBranchId}
-                  placeholder={AGENDA_COPY.branchPlaceholder}
-                />
-              </div>
-            ) : null}
-            <AgendaLegendControl />
-            <Button onClick={() => openBooking()} size="sm" className="sm:h-10 sm:px-4">
-              <Plus className="size-4" />
-              {AGENDA_COPY.newAppointment}
-            </Button>
-          </div>
+          {/* Beside the title on a phone, where a row is expensive; back with the rest of
+            * the controls once there is room for one line. */}
+          <Button
+            onClick={() => openBooking()}
+            className="h-11 shrink-0 sm:h-10 xl:hidden"
+          >
+            <Plus className="size-4" />
+            {AGENDA_COPY.newAppointment}
+          </Button>
         </div>
 
-        <AgendaFilters
-          professionals={activeProfessionals}
-          services={activeServices}
-          professionalIds={professionalIds}
-          serviceIds={serviceIds}
-          statuses={statuses}
-          onProfessionalIdsChange={setProfessionalIds}
-          onServiceIdsChange={setServiceIds}
-          onStatusesChange={setStatuses}
-          onApply={setFilters}
-        />
+        {/* Wraps instead of scrolling: a control that slid off the edge of a strip is a
+          * control a person who is not used to software will never find. */}
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {showBranchSelector && branch ? (
+            <div className="w-[11rem] shrink-0 sm:w-[13rem]">
+              <Selector
+                options={branchOptions}
+                value={branch.id}
+                onValueChange={setBranchId}
+                placeholder={AGENDA_COPY.branchPlaceholder}
+                aria-label={AGENDA_COPY.branchAriaLabel}
+              />
+            </div>
+          ) : null}
+
+          <AgendaStatusFilter
+            statuses={statuses}
+            onStatusesChange={setStatuses}
+          />
+
+          <AgendaFilters
+            professionals={activeProfessionals}
+            services={activeServices}
+            professionalIds={professionalIds}
+            serviceIds={serviceIds}
+            onProfessionalIdsChange={setProfessionalIds}
+            onServiceIdsChange={setServiceIds}
+            onApply={({
+              professionalIds: nextProfessionalIds,
+              serviceIds: nextServiceIds
+            }) =>
+              setFilters({
+                professionalIds: nextProfessionalIds,
+                serviceIds: nextServiceIds,
+                statuses
+              })
+            }
+          />
+
+          {canOrderColumns && (
+            <AgendaProfessionalOrderSheet
+              professionals={activeProfessionals}
+              onReorder={handleTeamReorder}
+            />
+          )}
+
+          <Button
+            onClick={() => openBooking()}
+            className="hidden h-10 shrink-0 xl:inline-flex"
+          >
+            <Plus className="size-4" />
+            {AGENDA_COPY.newAppointment}
+          </Button>
+        </div>
       </header>
 
       {hasFailed && (
@@ -279,13 +388,14 @@ export const Agenda = () => {
         <Alert variant="destructive">{DEPOSIT_AT_RISK_MESSAGE}</Alert>
       )}
 
-      <section className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-        {isBranchLoading || team.isLoading ? (
-          <div className="flex flex-1 flex-col gap-3 p-6">
-            <Skeleton className="h-10 w-64" />
-            <Skeleton className="flex-1" />
-          </div>
-        ) : activeProfessionals.length === 0 ? (
+      {/* One surface, drawn by its shadow. The hairline rides inside it, so the grid is not
+        * fenced in by a solid line on top of the one under the bar and the one under the
+        * column names. */}
+      <section
+        aria-label={AGENDA_COPY.gridRegion}
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-surface"
+      >
+        {isChromeLoading ? null : activeProfessionals.length === 0 ? (
           <div className="flex flex-1 items-center justify-center p-6">
             <EmptyState
               title={AGENDA_COPY.emptyTeamTitle}
@@ -310,7 +420,7 @@ export const Agenda = () => {
               timeZone={timeZone}
               date={date}
               view={view}
-              isLoading={appointmentsQuery.isFetching}
+              isLoading={appointmentsQuery.isFetching && !isFirstLoad}
               onDateChange={setDate}
               onViewChange={setView}
               onOpenDay={openDay}
@@ -318,6 +428,7 @@ export const Agenda = () => {
                 setAppointmentId(appointment.id)
               }
               onMove={move.start}
+              onMoveBlocked={move.reject}
               onSelectBlock={setSelectedBlock}
               onSelectSlot={nextSlot => {
                 setSlotAnchor(nextSlot.anchor ?? null)
@@ -325,6 +436,7 @@ export const Agenda = () => {
               }}
               selection={selectedSlot}
               onProfessionalSelect={setProfessionalId}
+              onProfessionalReorder={handleProfessionalReorder}
             />
 
             {showEmptyPeriod && (
@@ -350,6 +462,10 @@ export const Agenda = () => {
               </div>
             )}
           </>
+        )}
+
+        {isFirstLoad && !hasFailed && (
+          <LoadingOverlay message={AGENDA_COPY.loadingCount} />
         )}
       </section>
 
@@ -420,6 +536,7 @@ export const Agenda = () => {
       <AppointmentDetailDrawer
         appointment={selected}
         professionals={activeProfessionals}
+        services={activeServices}
         timeZone={timeZone}
         branchId={branch?.id}
         isLoading={Boolean(appointmentId) && selectedQuery.isLoading}

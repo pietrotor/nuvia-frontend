@@ -39,6 +39,11 @@ export interface IAgendaEntry {
  */
 export interface IAgendaResource extends IBranchProfessional {
   preview: IProfessionalPreview
+  /**
+   * True while an appointment is being dragged and this column cannot take it, because
+   * the professional does not perform its service.
+   */
+  isBlocked: boolean
 }
 
 /**
@@ -51,6 +56,12 @@ export interface IAgendaMove {
   start: Date
   end: Date
   /** May differ from the current one: dragging across columns hands over the client. */
+  professionalId: string
+}
+
+/** An appointment dropped on somebody who does not perform its service. */
+export interface IAgendaBlockedMove {
+  appointment: IAppointment
   professionalId: string
 }
 
@@ -113,6 +124,13 @@ export interface IAgendaCalendarProps {
   selection?: IAgendaSlotSelection | null
   /** Appointment dropped somewhere else. Absent leaves every card fixed. */
   onMove?: (move: IAgendaMove) => void
+  /**
+   * Appointment dropped on a column that cannot take it. The move is not attempted; the
+   * caller only has to say why.
+   */
+  onMoveBlocked?: (blocked: IAgendaBlockedMove) => void
   /** Filters the day view to one professional from the column preview. */
   onProfessionalSelect?: (professionalId: string) => void
+  /** Desktop column reorder from the resource header grip. */
+  onProfessionalReorder?: (activeId: string, overId: string) => void
 }

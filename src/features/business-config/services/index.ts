@@ -1,2 +1,6 @@
 export * from './useBusinessConfig'
 export * from './useUpdateBusinessConfig'
+export * from './useWhatsAppStatus'
+export * from './useCreateWhatsAppSession'
+export * from './useWhatsAppQr'
+export * from './useDisconnectWhatsAppSession'

@@ -45,6 +45,8 @@ const service = (
 ): IService => ({
   id,
   name,
+  description: null,
+  keywords: [],
   durationMinutes: 60,
   price: { amount: '100.00', currency: 'BOB', symbol: 'Bs' },
   requiresDeposit: false,

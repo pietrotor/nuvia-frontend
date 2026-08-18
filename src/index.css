@@ -139,6 +139,23 @@
   background-color: hsl(var(--muted) / 0.55);
 }
 
+/* ---------------------------------------------------------------------------
+ * Columns that cannot take the appointment in the air
+ *
+ * Hatched and not merely greyed: a closed hour is already grey, and the two states
+ * show up side by side while dragging. The stripes are the difference somebody sees
+ * without comparing, and the cursor says the same thing under the hand. The pill at
+ * the top of the grid puts it in words.
+ * ------------------------------------------------------------------------ */
+.agenda-calendar .agenda-slot--blocked {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    hsl(var(--muted-foreground) / 0.16) 0 2px,
+    transparent 2px 8px
+  );
+  cursor: not-allowed;
+}
+
 .agenda-calendar .agenda-day--today {
   background-color: hsl(var(--primary) / 0.04);
 }
@@ -190,6 +207,15 @@
 
 .agenda-calendar .rbc-day-slot.rbc-slot-selecting .rbc-events-container .rbc-event {
   pointer-events: none;
+}
+
+/* A hover that lights up under the card being dragged is a promise this column is not
+ * going to keep. One class more than the rule above, on purpose. */
+.agenda-calendar--selectable
+  .rbc-day-slot
+  .rbc-time-slot.agenda-slot--blocked:hover {
+  background-color: transparent;
+  cursor: not-allowed;
 }
 
 /* The library prints the time range in its own label; our card already says it. Hiding
@@ -411,6 +437,18 @@
   border-bottom: none;
 }
 
+/* Reordering columns: dnd-kit translates the headers sideways to preview the swap, but
+ * each name is clipped by its own `.rbc-header` cell (overflow: hidden), so it would
+ * disappear the moment it crosses into the neighbour column. Lifting the clipping only
+ * while a drag is in flight lets the names slide across intact. */
+.agenda-calendar--reordering .rbc-header,
+.agenda-calendar--reordering .rbc-time-header,
+.agenda-calendar--reordering .rbc-time-view-resources .rbc-time-header,
+.agenda-calendar--reordering .rbc-time-header-content,
+.agenda-calendar--reordering .rbc-time-header-content .rbc-row-resource {
+  overflow: visible;
+}
+
 @keyframes agenda-loading {
   0% {
     transform: translateX(-100%);
@@ -470,10 +508,13 @@
   }
 }
 
-/* On a phone the grid is scrolled with a thumb, so hours get shorter and tighter. */
+/* On a phone the grid is scrolled with a thumb, so the columns and the gutter get tighter.
+ *
+ * The hour does not: a half hour has to stay 44px tall, because it is a target that gets
+ * tapped to book into it, and two lines of card have to fit in one. Vertical scroll is the
+ * cheaper thing to give up on a screen that is already scrolled with a thumb. */
 @media (max-width: 640px) {
   .agenda-calendar {
-    --agenda-hour-height: 64px;
     --agenda-column-min: 9rem;
     --agenda-gutter-width: 3rem;
   }

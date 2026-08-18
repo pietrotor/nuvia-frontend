@@ -1,7 +1,6 @@
 import {
   Alert,
   Button,
-  Skeleton,
   Smartphone,
   Tabs,
   TabsContent,
@@ -24,6 +23,7 @@ import {
 import { describeAppointmentRelation } from '@/features/appointments/utils/describeAppointmentRelation'
 import { summarizeAppointmentHistory } from '@/features/appointments/utils/summarizeAppointmentHistory'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
+import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
 import { routerManager } from '@/routes'
 import { cn } from '@/utils/cn'
@@ -34,14 +34,11 @@ import { ClientFormDrawer } from '../../components/ClientFormDrawer'
 import { CLIENTS_COPY } from '../../constants'
 import { useClient, useClientAppointments } from '../../services'
 import { ClientActivitySection } from './components/ClientActivitySection'
+import { ClientActivitySectionSkeleton } from './components/ClientActivitySection/Skeleton'
 import { ClientDataSection } from './components/ClientDataSection'
 import { ClientSummarySection } from './components/ClientSummarySection'
-
-const CLIENT_DETAIL_TABS = ['summary', 'appointments', 'data', 'activity'] as const
-type TClientDetailTab = (typeof CLIENT_DETAIL_TABS)[number]
-
-const isClientDetailTab = (value: string | null): value is TClientDetailTab =>
-  CLIENT_DETAIL_TABS.some(tab => tab === value)
+import { ClientDetailSkeleton } from './Skeleton'
+import { isClientDetailTab } from './utils/isClientDetailTab'
 
 export const ClientDetailPage = () => {
   const { clientId } = useParams<{ clientId: string }>()
@@ -51,6 +48,7 @@ export const ClientDetailPage = () => {
   const historyQuery = useClientAppointments({ id: clientId ?? null })
   const { branch } = useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })
+  const servicesQuery = useServices()
   const [isEditing, setIsEditing] = useState(false)
   const [selected, setSelected] = useState<IAppointment | null>(null)
   const requestedTab = searchParams.get('tab')
@@ -127,7 +125,7 @@ export const ClientDetailPage = () => {
                 <a
                   href={whatsappLink(client.phoneE164)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   <Smartphone className="size-4" />
                   {CLIENTS_COPY.detail.whatsapp}
@@ -155,10 +153,9 @@ export const ClientDetailPage = () => {
           </div>
         </Alert>
       ) : clientQuery.isLoading || !client ? (
-        <div className="flex flex-col gap-4" aria-busy="true">
+        <div aria-busy="true">
           <span className="sr-only">{CLIENTS_COPY.loadingDetail}</span>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-72 w-full" />
+          <ClientDetailSkeleton />
         </div>
       ) : (
         <Tabs
@@ -228,10 +225,8 @@ export const ClientDetailPage = () => {
           <TabsContent value="activity">
             {historyError ??
               (historyQuery.isLoading ? (
-                <div className="flex flex-col gap-3" aria-busy="true">
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
-                  <Skeleton className="h-16 w-full" />
+                <div aria-busy="true">
+                  <ClientActivitySectionSkeleton />
                 </div>
               ) : (
                 <ClientActivitySection
@@ -246,6 +241,7 @@ export const ClientDetailPage = () => {
       <AppointmentDetailDrawer
         appointment={selected}
         professionals={team.professionals}
+        services={servicesQuery.data ?? []}
         timeZone={timeZone}
         branchId={branch?.id}
         onClose={() => setSelected(null)}

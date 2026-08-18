@@ -6,8 +6,7 @@ import {
   CardHeader,
   CardTitle,
   Label,
-  Selector,
-  Skeleton
+  Selector
 } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -29,6 +28,7 @@ import {
   useRemoveProfessionalFromBranch
 } from '../../services'
 import type { IAssignProfessionalFormValues, IBranchProfessional } from '../../types'
+import { BranchRowsSkeleton } from '../BranchRowsSkeleton'
 
 interface IBranchTeamSectionProps {
   branchId: string
@@ -113,9 +113,8 @@ export const BranchTeamSection = ({ branchId }: IBranchTeamSectionProps) => {
 
         <CardContent className="flex flex-col gap-6">
           {team.isLoading ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
+            <div aria-busy="true">
+              <BranchRowsSkeleton />
             </div>
           ) : team.professionals.length === 0 ? (
             <p className="text-sm text-muted-foreground">

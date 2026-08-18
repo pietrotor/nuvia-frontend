@@ -23,10 +23,21 @@ export const PROFESSIONALS_COPY = {
   retry: 'Reintentar',
   noBranch:
     'No hay una sucursal activa. Configurá una sucursal para ver el equipo y sus horarios.',
+  /**
+   * The day of a professional, shared by the card of the catalogue and the header of her
+   * ficha: two surfaces answering the same question deserve one wording.
+   */
+  today: {
+    label: 'Hoy',
+    shift: (start: string, end: string) => `${start} – ${end}`,
+    closed: 'No atiende',
+    load: 'Citas',
+    worksToday: 'Atiende hoy'
+  },
   card: {
     loading: 'Cargando el equipo…',
-    todayShift: (start: string, end: string) => `Hoy ${start} – ${end}`,
-    todayClosed: 'Hoy no atiende',
+    week: 'Semana',
+    weekLabel: 'Días que atiende',
     noServices: 'Todavía sin servicios asignados',
     moreServices: (count: number) => `+${count}`,
     edit: 'Editar',
@@ -54,21 +65,50 @@ export const PROFESSIONALS_COPY = {
   historyEmptyTitle: 'Todavía no hay citas',
   historyEmptyDescription:
     'Cuando atienda, acá vas a ver lo que viene y lo que ya pasó.',
+  tabs: {
+    summary: 'Resumen',
+    appointments: 'Citas',
+    services: 'Servicios',
+    schedule: 'Horarios'
+  },
   detail: {
     schedule: 'Horario en la sucursal',
+    week: 'Semana',
+    viewInAgenda: 'Ver en agenda',
     closed: 'Cerrado',
     noAssignment:
       'No está asignada a la sucursal activa, así que todavía no tiene horario acá.',
     services: 'Servicios que realiza',
     noServices: 'Todavía no tiene servicios asignados.',
-    record: 'Su historial',
+    serviceWindows: 'Horarios por servicio',
+    serviceWindowsDescription:
+      'Opcional. Por defecto ofrece cada servicio en todo su horario. Activá un horario personalizado solo si en esta sucursal lo da en franjas distintas (por ejemplo, masajes de mañana y depilación de tarde).',
+    serviceWindowsEmpty:
+      'No hay servicios que pueda ofrecer en la sucursal activa. Asignalos en el catálogo y en la oferta de la sucursal.',
+    serviceWindowCustom: 'Horario personalizado',
+    serviceWindowInherit: 'Usa el horario completo',
+    serviceWindowSave: 'Guardar horario',
+    serviceWindowSaved: 'Guardamos el horario de ese servicio.',
+    serviceWindowRemoved: 'Volvió al horario completo para ese servicio.',
+    serviceWindowsLoading: 'Cargando horarios por servicio…',
+    record: 'Balance de citas',
     activity: 'Actividad',
-    summary: (services: number, days: number) => {
-      const serviceLabel =
-        services === 1 ? '1 servicio' : `${services} servicios`
-      const dayLabel = days === 1 ? '1 día' : `${days} días`
+    noUpcomingTitle: 'No tiene citas por venir',
+    noUpcomingDescription:
+      'Cuando le agenden, su próxima cita va a aparecer acá.',
+    /**
+     * The one line of the header: what she is doing today. The week and the catalogue are
+     * right underneath, so repeating them here would spend the only line on a fact the
+     * page already gives. `null` while the day is still being counted — a wrong "0 citas"
+     * is worse than no number at all.
+     */
+    todayMeta: (shift: string, appointments: number | null) => {
+      if (appointments === null) return `Hoy ${shift}`
 
-      return `${serviceLabel} · atiende ${dayLabel} por semana`
-    }
+      const load = appointments === 1 ? '1 cita' : `${appointments} citas`
+
+      return `Hoy ${shift} · ${load}`
+    },
+    todayClosedMeta: 'Hoy no atiende'
   }
 } as const

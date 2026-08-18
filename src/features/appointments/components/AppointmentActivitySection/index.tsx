@@ -1,4 +1,4 @@
-import { EmptyState, Skeleton } from 'design-system-eduno'
+import { EmptyState } from 'design-system-eduno'
 import { DateTime } from 'luxon'
 
 import { DetailSection } from '@/components/DetailSection'
@@ -7,6 +7,7 @@ import { cn } from '@/utils/cn'
 import { APPOINTMENT_HISTORY_COPY, APPOINTMENT_STATUS_META } from '../../constants'
 import type { IAppointment } from '../../types'
 import { splitAppointmentHistory } from '../../utils/splitAppointmentHistory'
+import { AppointmentActivitySectionSkeleton } from './Skeleton'
 import type {
   IAppointmentActivitySectionProps,
   TAppointmentPerspective
@@ -124,11 +125,8 @@ export const AppointmentActivitySection = ({
 }: IAppointmentActivitySectionProps) => {
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-3" aria-busy="true">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-16 w-full rounded-lg" />
-        <Skeleton className="h-16 w-full rounded-lg" />
-        <Skeleton className="h-16 w-full rounded-lg" />
+      <div aria-busy="true">
+        <AppointmentActivitySectionSkeleton />
       </div>
     )
   }

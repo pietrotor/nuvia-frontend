@@ -3,62 +3,22 @@ import {
   ChevronLeft,
   ChevronRight,
   ToggleGroup,
-  ToggleGroupItem
+  ToggleGroupItem,
+  Tooltip
 } from 'design-system-eduno'
 import { DateTime } from 'luxon'
 import type { ToolbarProps } from 'react-big-calendar'
 
-import { capitalize } from '@/utils/capitalize'
 import { cn } from '@/utils/cn'
 
 import { AGENDA_COPY } from '../../../../constants'
+import { AGENDA_SHORTCUT_KEYS } from '../../../../hooks/useAgendaShortcuts'
 import { AgendaViewEnum } from '../../../../types'
-import { AGENDA_VIEW_LABELS } from '../../constants'
+import { toAgendaPeriodTitle } from '../../../../utils/toAgendaPeriodTitle'
+import { AGENDA_VIEW_LABELS, TOOLTIP_DELAY_MS } from '../../constants'
 import type { IAgendaEntry } from '../../types'
 import { AgendaDatePicker } from '../AgendaDatePicker'
-
-/** Reads like a person would say the date out loud, not like a machine timestamp. */
-const toTitle = (
-  date: Date,
-  view: AgendaViewEnum,
-  compact: boolean
-): string => {
-  const current = DateTime.fromJSDate(date).setLocale('es')
-
-  if (view === AgendaViewEnum.MONTH) {
-    return capitalize(
-      compact
-        ? current.toFormat('LLL yyyy')
-        : current.toFormat("LLLL 'de' yyyy")
-    )
-  }
-
-  if (view === AgendaViewEnum.WEEK) {
-    const start = current.startOf('week')
-    const end = current.endOf('week')
-    const sameMonth = start.hasSame(end, 'month')
-
-    if (compact) {
-      return capitalize(
-        sameMonth
-          ? `${start.day}–${end.day} ${start.toFormat('LLL')}`
-          : `${start.toFormat('d LLL')} – ${end.toFormat('d LLL')}`
-      )
-    }
-
-    return capitalize(
-      sameMonth
-        ? `${start.day} – ${end.day} de ${start.toFormat("LLLL 'de' yyyy")}`
-        : `${start.toFormat('d LLL')} – ${end.toFormat("d LLL 'de' yyyy")}`
-    )
-  }
-
-  return capitalize(
-    compact
-      ? current.toFormat('ccc d LLL')
-      : current.toFormat("cccc d 'de' LLLL")
-  )
-}
+import { AgendaDayStrip } from '../AgendaDayStrip'
 
 const isCurrentPeriod = (
   date: Date,
@@ -73,6 +33,11 @@ const isCurrentPeriod = (
   return current.hasSame(today, 'day')
 }
 
+/* Touch first: 44px is the floor for a target somebody in their sixties has to hit while a
+ * client waits at the counter. A pointer is more precise, so the step down on a desktop
+ * buys back a row of grid. */
+const STEP_BUTTON = 'size-11 shrink-0 rounded-full sm:size-10'
+
 interface IAgendaToolbarProps extends ToolbarProps<IAgendaEntry, object> {
   /** Today at the salon. The clock of the device is not the one the shift runs on. */
   getNow: () => Date
@@ -86,72 +51,147 @@ export const AgendaToolbar = ({
   getNow
 }: IAgendaToolbarProps) => {
   const currentView = view as AgendaViewEnum
-  const onCurrentPeriod = isCurrentPeriod(date, currentView, getNow())
-  const fullTitle = toTitle(date, currentView, false)
-  const shortTitle = toTitle(date, currentView, true)
+  const today = getNow()
+  const onCurrentPeriod = isCurrentPeriod(date, currentView, today)
+  const fullTitle = toAgendaPeriodTitle({ date, view: currentView })
+  const shortTitle = toAgendaPeriodTitle({
+    date,
+    view: currentView,
+    isCompact: true
+  })
 
   return (
-    /* One row on a desktop and two on a phone, by wrapping rather than by a breakpoint:
-     * the arrows, the date and today stay together, and the view switcher drops below when
-     * there is no room for it beside them. */
-    <div className="agenda-toolbar sticky top-0 z-20 flex flex-wrap items-center gap-x-1 gap-y-2 border-b border-border bg-card/95 px-2 py-2.5 backdrop-blur-sm sm:gap-x-2 sm:px-6 sm:py-3">
-      <div className="flex shrink-0 items-center">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={AGENDA_COPY.previousPeriod}
-          onClick={() => onNavigate('PREV')}
-        >
-          <ChevronLeft className="size-5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={AGENDA_COPY.nextPeriod}
-          onClick={() => onNavigate('NEXT')}
-        >
-          <ChevronRight className="size-5" />
-        </Button>
+    <div className="agenda-toolbar sticky top-0 z-20 flex flex-col gap-2 border-b border-border bg-card/95 px-2 py-2 backdrop-blur-sm sm:px-4 sm:py-2.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:px-6">
+      <div className="flex min-w-0 flex-col gap-2">
+        {/* The two arrows flank the date instead of stacking before it: which one moves
+          * what is then a matter of position, and nobody has to read a label to find out. */}
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
+          <Tooltip
+            content={AGENDA_COPY.withShortcut(
+              AGENDA_COPY.previousPeriod[currentView],
+              AGENDA_SHORTCUT_KEYS.previous
+            )}
+            delayDuration={TOOLTIP_DELAY_MS}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={AGENDA_COPY.previousPeriod[currentView]}
+              onClick={() => onNavigate('PREV')}
+              className={STEP_BUTTON}
+            >
+              <ChevronLeft className="size-5" />
+            </Button>
+          </Tooltip>
+
+          <AgendaDatePicker
+            date={date}
+            today={today}
+            label={fullTitle}
+            compactLabel={shortTitle}
+            onSelect={next => onNavigate('DATE', next)}
+          />
+
+          <Tooltip
+            content={AGENDA_COPY.withShortcut(
+              AGENDA_COPY.nextPeriod[currentView],
+              AGENDA_SHORTCUT_KEYS.next
+            )}
+            delayDuration={TOOLTIP_DELAY_MS}
+          >
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={AGENDA_COPY.nextPeriod[currentView]}
+              onClick={() => onNavigate('NEXT')}
+              className={STEP_BUTTON}
+            >
+              <ChevronRight className="size-5" />
+            </Button>
+          </Tooltip>
+
+          {/* Never switched off. A control that greys out when it has nothing left to do
+            * reads as broken; saying "you are already here" carries the same information
+            * without the target vanishing from under the finger. */}
+          <Tooltip
+            content={
+              onCurrentPeriod
+                ? AGENDA_COPY.onToday
+                : AGENDA_COPY.withShortcut(
+                    AGENDA_COPY.backToToday,
+                    AGENDA_SHORTCUT_KEYS.today
+                  )
+            }
+            delayDuration={TOOLTIP_DELAY_MS}
+          >
+            <Button
+              variant="ghost"
+              aria-current={onCurrentPeriod ? 'date' : undefined}
+              onClick={() => onNavigate('TODAY')}
+              className={cn(
+                'h-11 shrink-0 px-3 sm:h-10',
+                onCurrentPeriod &&
+                  'bg-muted/70 font-semibold text-foreground hover:bg-muted'
+              )}
+            >
+              {AGENDA_COPY.today}
+            </Button>
+          </Tooltip>
+        </div>
+
+        {/* The week as seven taps, on the screen where the day view is the one that gets
+          * used and a popover costs three precise taps to move one day. */}
+        {currentView === AgendaViewEnum.DAY && (
+          <AgendaDayStrip
+            date={date}
+            today={today}
+            onSelect={next => onNavigate('DATE', next)}
+            className="sm:hidden"
+          />
+        )}
       </div>
 
-      <AgendaDatePicker
-        date={date}
-        today={getNow()}
-        label={fullTitle}
-        compactLabel={shortTitle}
-        onSelect={next => onNavigate('DATE', next)}
-      />
-
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={onCurrentPeriod}
-        onClick={() => onNavigate('TODAY')}
-        className="shrink-0"
-      >
-        {AGENDA_COPY.today}
-      </Button>
-
-      {/* A tonal track with the current view raised out of it: one shape, no outlines. */}
+      {/* A tonal track with the current view raised out of it: one shape, no outlines. The
+        * inactive labels sit at `foreground/70` rather than `muted-foreground`, which on
+        * top of `bg-muted` was too little contrast to read comfortably. */}
       <ToggleGroup
         type="single"
         value={currentView}
         onValueChange={value => value && onView(value as AgendaViewEnum)}
-        className="grid w-full grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5 sm:w-auto"
+        aria-label={AGENDA_COPY.viewLabel}
+        className="grid shrink-0 grid-cols-3 gap-0.5 rounded-xl bg-muted p-1 lg:w-auto"
       >
-        {Object.values(AgendaViewEnum).map(option => (
-          <ToggleGroupItem
-            key={option}
-            value={option}
-            aria-label={AGENDA_COPY.viewBy(AGENDA_VIEW_LABELS[option])}
-            className={cn(
-              'h-8 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground',
-              'data-[state=on]:bg-card data-[state=on]:text-foreground data-[state=on]:shadow-sm'
-            )}
-          >
-            {AGENDA_VIEW_LABELS[option]}
-          </ToggleGroupItem>
-        ))}
+        {Object.values(AgendaViewEnum).map(option => {
+          /* The selected view is styled from the value, not from `data-[state=on]`: the
+           * tooltip trigger renders `asChild` and hands the item its own `data-state`
+           * ("closed" / "delayed-open"), which lands after the one the toggle sets, so
+           * the attribute never reads "on" and the raised tab would never show. */
+          const isSelected = option === currentView
+
+          return (
+            <Tooltip
+              key={option}
+              content={AGENDA_COPY.withShortcut(
+                AGENDA_COPY.viewBy(AGENDA_VIEW_LABELS[option]),
+                AGENDA_SHORTCUT_KEYS[option]
+              )}
+              delayDuration={TOOLTIP_DELAY_MS}
+            >
+              <ToggleGroupItem
+                value={option}
+                aria-label={AGENDA_COPY.viewBy(AGENDA_VIEW_LABELS[option])}
+                className={cn(
+                  'h-10 rounded-lg px-4 text-sm font-medium transition-colors lg:h-9',
+                  isSelected
+                    ? 'bg-card font-semibold text-foreground shadow-surface hover:bg-card hover:text-foreground'
+                    : 'text-foreground/70 hover:bg-transparent hover:text-foreground'
+                )}
+              >
+                {AGENDA_VIEW_LABELS[option]}
+              </ToggleGroupItem>
+            </Tooltip>
+          )
+        })}
       </ToggleGroup>
     </div>
   )

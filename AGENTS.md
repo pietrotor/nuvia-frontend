@@ -34,6 +34,8 @@ pnpm lint           # correr antes de terminar cualquier tarea
 | [.agents/rules/state.md](.agents/rules/state.md) | `src/**/*.{ts,tsx}` |
 | [.agents/rules/forms.md](.agents/rules/forms.md) | `src/**/*.tsx` |
 | [.agents/rules/ui-styling.md](.agents/rules/ui-styling.md) | `src/**/*.tsx` |
+| [.agents/rules/ui-depth-and-hierarchy.md](.agents/rules/ui-depth-and-hierarchy.md) | `src/**/*.tsx` |
+| [.agents/rules/ui-patterns.md](.agents/rules/ui-patterns.md) | `src/features/**/*.tsx`, `src/components/**/*.tsx` |
 | [.agents/rules/strings-and-vocabulary.md](.agents/rules/strings-and-vocabulary.md) | `src/**/*.{ts,tsx}` |
 
 Más el vocabulario de dominio transversal: [../.agents/rules/domain-vocabulary.md](../.agents/rules/domain-vocabulary.md).

@@ -1,4 +1,5 @@
 import type { IProfessional } from '@/features/professionals'
+import type { IService } from '@/features/services'
 
 import type { IAppointment } from '../../../types'
 
@@ -7,6 +8,8 @@ export interface IAppointmentDetailDrawerProps {
   appointment: IAppointment | null
   /** The team, so the appointment can be handed to somebody else while rescheduling. */
   professionals: IProfessional[]
+  /** Catalogue, so rescheduling only offers who performs the service. */
+  services: IService[]
   timeZone: string
   /** Branch the free hours are read from while rescheduling. */
   branchId?: string

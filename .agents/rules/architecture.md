@@ -71,6 +71,18 @@ Cada componente, hook, util o servicio vive en **su propia carpeta**. Los archiv
 se llaman **`index.ts` / `index.tsx`** — nunca el nombre del feature como filename
 (`Button.tsx`, `useDisclosure.ts` suelto). El nombre del concepto es el de la **carpeta**.
 
+El `index.ts(x)` de implementación contiene **solo la implementación principal**:
+
+- Prohibido declarar ahí interfaces, types o enums: van en `types/index.ts`.
+- Prohibido declarar ahí constantes/configuraciones nombradas: van en `constants/index.ts`.
+- Prohibido declarar helpers, formatters, mappers o type guards top-level: cada función va en
+  `utils/{nombre}/index.ts`.
+- Prohibido declarar dos componentes top-level en el mismo archivo: cada subcomponente va en
+  `components/{Nombre}/index.tsx`.
+- Se permiten callbacks/handlers internos que cierren sobre estado del componente o hook.
+- En servicios, la función HTTP y su hook de React Query forman una sola operación y permanecen juntos;
+  sus tipos y query keys sí se extraen.
+
 ```
 MyComponent/
   index.tsx                 # implementación (o barrel que reexporta)

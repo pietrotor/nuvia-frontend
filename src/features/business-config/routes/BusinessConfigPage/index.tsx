@@ -1,50 +1,15 @@
-import {
-  Alert,
-  Button,
-  ChevronLeft,
-  Skeleton,
-  Smartphone
-} from 'design-system-eduno'
+import { Alert, Button, ChevronLeft, Smartphone } from 'design-system-eduno'
 
 import { PageHeader } from '@/components/PageHeader'
 import { cn } from '@/utils/cn'
 
-import {
-  AnswersSection,
-  AssistantSection,
-  BookingSection,
-  BusinessSection,
-  PlanSection,
-  SettingsNav,
-  WhatsAppSection
-} from '../../components'
+import { SettingsNav } from '../../components'
 import { BUSINESS_CONFIG_COPY } from '../../constants'
 import { useSettingsSection } from '../../hooks/useSettingsSection'
-import { useBusinessConfig } from '../../services'
+import { useBusinessConfig, useWhatsAppStatus } from '../../services'
 import { SettingsSectionEnum } from '../../types'
-import type { IBusinessConfig } from '../../types'
-
-const { whatsappBanner } = BUSINESS_CONFIG_COPY
-
-const renderSection = (
-  section: SettingsSectionEnum,
-  config: IBusinessConfig
-) => {
-  switch (section) {
-    case SettingsSectionEnum.ASSISTANT:
-      return <AssistantSection config={config} />
-    case SettingsSectionEnum.ANSWERS:
-      return <AnswersSection config={config} />
-    case SettingsSectionEnum.BOOKING:
-      return <BookingSection config={config} />
-    case SettingsSectionEnum.WHATSAPP:
-      return <WhatsAppSection config={config} />
-    case SettingsSectionEnum.BUSINESS:
-      return <BusinessSection config={config} />
-    case SettingsSectionEnum.PLAN:
-      return <PlanSection />
-  }
-}
+import { SettingsSectionContent } from './components/SettingsSectionContent'
+import { BusinessConfigSkeleton } from './Skeleton'
 
 /**
  * Settings is a menu, not a scroll. On the phone the owner picks one of six destinations
@@ -53,7 +18,11 @@ const renderSection = (
  * someone told her to change.
  */
 export const BusinessConfigPage = () => {
+  const { whatsappBanner } = BUSINESS_CONFIG_COPY
   const configQuery = useBusinessConfig()
+  const whatsappStatusQuery = useWhatsAppStatus({
+    config: { staleTime: 0 }
+  })
   const { selected, section, open, close } = useSettingsSection()
 
   const sectionCopy = BUSINESS_CONFIG_COPY.sections[section]
@@ -61,6 +30,22 @@ export const BusinessConfigPage = () => {
   // Inside a section on a phone the back link is the only heading that earns its space;
   // the page title and the connection warning belong to the menu she came from.
   const hiddenWhileInsideSection = cn(selected && 'hidden lg:block')
+
+  const liveConnected = whatsappStatusQuery.data?.connected === true
+  const liveConfigured = whatsappStatusQuery.data?.configured === true
+  const showWhatsAppBanner =
+    section !== SettingsSectionEnum.WHATSAPP &&
+    !whatsappStatusQuery.isLoading &&
+    !liveConnected
+
+  const bannerTitle =
+    liveConfigured && !liveConnected
+      ? whatsappBanner.needsRelinkTitle
+      : whatsappBanner.title
+  const bannerDescription =
+    liveConfigured && !liveConnected
+      ? whatsappBanner.needsRelinkDescription
+      : whatsappBanner.description
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-0">
@@ -85,23 +70,19 @@ export const BusinessConfigPage = () => {
           </div>
         </Alert>
       ) : configQuery.isLoading || !configQuery.data ? (
-        <div className="flex flex-col gap-4" aria-busy="true">
+        <div aria-busy="true">
           <span className="sr-only">{BUSINESS_CONFIG_COPY.loading}</span>
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-40 w-full" />
+          <BusinessConfigSkeleton />
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          {configQuery.data.whatsappConnected ||
-          section === SettingsSectionEnum.WHATSAPP ? null : (
+          {showWhatsAppBanner ? (
             <Alert variant="warning" className={hiddenWhileInsideSection}>
               <Smartphone className="size-4" />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-col gap-0.5">
-                  <p className="font-medium">{whatsappBanner.title}</p>
-                  <p className="text-muted-foreground">
-                    {whatsappBanner.description}
-                  </p>
+                  <p className="font-medium">{bannerTitle}</p>
+                  <p className="text-muted-foreground">{bannerDescription}</p>
                 </div>
                 <Button
                   size="sm"
@@ -112,7 +93,7 @@ export const BusinessConfigPage = () => {
                 </Button>
               </div>
             </Alert>
-          )}
+          ) : null}
 
           <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-8">
             <SettingsNav
@@ -148,7 +129,10 @@ export const BusinessConfigPage = () => {
                 {sectionCopy.title}
               </span>
 
-              {renderSection(section, configQuery.data)}
+              <SettingsSectionContent
+                section={section}
+                config={configQuery.data}
+              />
             </div>
           </div>
         </div>

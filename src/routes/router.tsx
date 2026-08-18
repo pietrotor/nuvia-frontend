@@ -237,6 +237,33 @@ export const router = createBrowserRouter([
                     handle: {
                       breadcrumb: 'Configuración'
                     }
+                  },
+                  {
+                    id: AppRoutesEnum.AGENT_TRACES,
+                    path: 'agent-traces',
+                    lazy: async () => {
+                      const { ProtectedRoute } = await import(
+                        '@/features/auth/components'
+                      )
+                      const { AgentTracesPage } = await import(
+                        '@/features/agent-traces/routes'
+                      )
+                      return {
+                        element: (
+                          <ProtectedRoute
+                            allowedRoles={[UserRoleEnum.SUPERADMIN]}
+                            unauthorizedRedirectToId={
+                              AppRoutesEnum.UNAUTHORIZED
+                            }
+                          >
+                            <AgentTracesPage />
+                          </ProtectedRoute>
+                        )
+                      }
+                    },
+                    handle: {
+                      breadcrumb: 'Trazas del agente'
+                    }
                   }
                 ]
               }

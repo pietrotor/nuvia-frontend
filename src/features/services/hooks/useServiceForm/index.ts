@@ -16,6 +16,8 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
   if (!service) {
     return {
       name: '',
+      description: '',
+      keywordsText: '',
       durationMinutes: 60,
       price: '',
       requiresDeposit: false,
@@ -30,6 +32,8 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
 
   return {
     name: service.name,
+    description: service.description ?? '',
+    keywordsText: (service.keywords ?? []).join(', '),
     durationMinutes: service.durationMinutes,
     price: service.price.amount,
     requiresDeposit: service.requiresDeposit,
@@ -43,9 +47,21 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
   }
 }
 
+const parseKeywords = (text: string): string[] =>
+  [
+    ...new Set(
+      text
+        .split(',')
+        .map(part => part.trim())
+        .filter(part => part.length > 0)
+    )
+  ]
+
 const toPayload = (values: IServiceFormValues): ICreateServicePayload => {
   const payload: ICreateServicePayload = {
     name: values.name.trim(),
+    description: values.description.trim() || null,
+    keywords: parseKeywords(values.keywordsText),
     durationMinutes: Number(values.durationMinutes),
     price: values.price.trim(),
     requiresDeposit: values.requiresDeposit,

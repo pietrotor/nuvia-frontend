@@ -125,12 +125,20 @@ export const AgendaDatePicker = ({
     <Popover open={isOpen} onOpenChange={handleOpenChange}>
       {/* The heading of the grid and the control that moves it are the same thing: two
         * lines both saying "11 de agosto" would be one too many. */}
+      {/* Tonal rather than bare: the chevron alone is too quiet to tell somebody who is
+        * not used to software that the date is the control that changes it. A filled
+        * target that lifts on hover says "press me" without adding a border. */}
       <h2 className="min-w-0 flex-1">
         <PopoverTrigger asChild>
           <button
             type="button"
             aria-label={AGENDA_COPY.datePicker.open}
-            className="flex w-full min-w-0 items-center gap-1 rounded-md px-1 py-1 text-left text-base font-semibold leading-tight text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:text-xl"
+            aria-expanded={isOpen}
+            className={cn(
+              'flex h-11 w-full min-w-0 items-center gap-1.5 rounded-lg px-2.5 text-left text-base font-semibold leading-tight text-foreground sm:h-10 sm:text-lg',
+              'transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              isOpen && 'bg-muted'
+            )}
           >
             <span className="truncate">
               <span className="sm:hidden">{compactLabel}</span>
@@ -138,7 +146,10 @@ export const AgendaDatePicker = ({
             </span>
             <ChevronDown
               aria-hidden
-              className="size-4 shrink-0 text-muted-foreground"
+              className={cn(
+                'size-4 shrink-0 text-muted-foreground transition-transform',
+                isOpen && 'rotate-180'
+              )}
             />
           </button>
         </PopoverTrigger>

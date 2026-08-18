@@ -10,57 +10,42 @@ import {
 } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
 
-import { cn } from '@/utils/cn'
-
-import {
-  AGENDA_COPY,
-  APPOINTMENT_STATUS_META,
-  APPOINTMENT_STATUS_ORDER
-} from '../../constants'
-import { ACTIVE_AGENDA_STATUSES } from '../../hooks/useAgendaFilters'
-import type { AppointmentStatusEnum, IAgendaFilterValues } from '../../types'
+import { AGENDA_COPY } from '../../constants'
 import { FilterOptionsPanel } from './components/FilterOptionsPanel'
-import type { IAgendaFiltersProps } from './types'
+import type { IAgendaFilterSelection, IAgendaFiltersProps } from './types'
 
-const toggleStatus = (
-  statuses: AppointmentStatusEnum[],
-  status: AppointmentStatusEnum
-): AppointmentStatusEnum[] =>
-  statuses.includes(status)
-    ? statuses.filter(item => item !== status)
-    : [...statuses, status]
-
-const countDimensions = (values: IAgendaFilterValues): number =>
-  [values.professionalIds, values.serviceIds, values.statuses].filter(
+const countDimensions = (values: IAgendaFilterSelection): number =>
+  [values.professionalIds, values.serviceIds].filter(
     dimension => dimension.length > 0
   ).length
 
 /**
- * Agenda filters in a wide drawer: professionals and services side by side, each one
+ * Who and what, in a wide drawer: professionals and services side by side, each one
  * searchable and scrollable, so a long catalogue reads the same as a short one. Nothing
  * reaches the calendar until "Aplicar", so the grid reloads once.
+ *
+ * Statuses are not here. They are the legend of the grid as much as a filter, so they live
+ * in `AgendaStatusFilter`, in the bar, where the colours can be read without opening
+ * anything.
  */
 export const AgendaFilters = ({
   professionals,
   services,
   professionalIds,
   serviceIds,
-  statuses,
   onProfessionalIdsChange,
   onServiceIdsChange,
-  onStatusesChange,
   onApply
 }: IAgendaFiltersProps) => {
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState<IAgendaFilterValues>({
+  const [draft, setDraft] = useState<IAgendaFilterSelection>({
     professionalIds,
-    serviceIds,
-    statuses
+    serviceIds
   })
 
   const handleOpenChange = (next: boolean) => {
     if (next) {
-      setDraft({ professionalIds, serviceIds, statuses })
+      setDraft({ professionalIds, serviceIds })
     }
     setOpen(next)
   }
@@ -112,27 +97,14 @@ export const AgendaFilters = ({
       })
     }
 
-    if (statuses.length > 0) {
-      chips.push({
-        key: 'statuses',
-        label:
-          statuses.length === 1
-            ? APPOINTMENT_STATUS_META[statuses[0]].label
-            : AGENDA_COPY.filters.statusesSelected(statuses.length),
-        onRemove: () => onStatusesChange([])
-      })
-    }
-
     return chips
   }, [
     professionalIds,
     serviceIds,
-    statuses,
     professionals,
     services,
     onProfessionalIdsChange,
-    onServiceIdsChange,
-    onStatusesChange
+    onServiceIdsChange
   ])
 
   const apply = () => {
@@ -141,47 +113,47 @@ export const AgendaFilters = ({
   }
 
   const draftCount = countDimensions(draft)
-  const statusDraftEmpty = draft.statuses.length === 0
 
   return (
     <>
-      <div className="flex min-w-0 items-center gap-2 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => handleOpenChange(true)}
-          className="shrink-0"
-          aria-label={
-            activeChips.length > 0
-              ? `${AGENDA_COPY.filters.trigger}, ${AGENDA_COPY.filters.activeCount(activeChips.length)}`
-              : AGENDA_COPY.filters.trigger
-          }
-        >
-          <SlidersHorizontal className="size-4" />
-          {AGENDA_COPY.filters.trigger}
-          {activeChips.length > 0 && (
-            <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
-              {activeChips.length}
-            </span>
-          )}
-        </Button>
+      {/* Trigger and chips are siblings of whatever else is in the bar rather than a strip
+        * of their own: the row that holds them wraps, so a narrow screen puts a control on
+        * the next line instead of pushing it out of a scroller where nobody finds it. */}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => handleOpenChange(true)}
+        className="h-11 shrink-0 sm:h-10"
+        aria-label={
+          activeChips.length > 0
+            ? `${AGENDA_COPY.filters.trigger}, ${AGENDA_COPY.filters.activeCount(activeChips.length)}`
+            : AGENDA_COPY.filters.trigger
+        }
+      >
+        <SlidersHorizontal className="size-4" />
+        {AGENDA_COPY.filters.trigger}
+        {activeChips.length > 0 && (
+          <span className="flex size-5 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+            {activeChips.length}
+          </span>
+        )}
+      </Button>
 
-        {activeChips.map(chip => (
-          <button
-            key={chip.key}
-            type="button"
-            onClick={chip.onRemove}
-            aria-label={AGENDA_COPY.filters.remove(chip.label)}
-            className="group flex max-w-52 shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/35 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          >
-            <span className="truncate">{chip.label}</span>
-            <X
-              aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
-            />
-          </button>
-        ))}
-      </div>
+      {activeChips.map(chip => (
+        <button
+          key={chip.key}
+          type="button"
+          onClick={chip.onRemove}
+          aria-label={AGENDA_COPY.filters.remove(chip.label)}
+          className="group flex h-9 max-w-52 shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/35 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span className="truncate">{chip.label}</span>
+          <X
+            aria-hidden
+            className="size-3.5 shrink-0 text-muted-foreground group-hover:text-foreground"
+          />
+        </button>
+      ))}
 
       <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetContent
@@ -198,7 +170,7 @@ export const AgendaFilters = ({
             </SheetDescription>
           </SheetHeader>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
             <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
               <FilterOptionsPanel
                 title={AGENDA_COPY.filters.professional}
@@ -231,89 +203,6 @@ export const AgendaFilters = ({
                 emptyLabel={AGENDA_COPY.filters.noServices}
               />
             </div>
-
-            <section className="flex flex-col gap-3 border-t border-border pt-6">
-              <header className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-foreground">
-                    {AGENDA_COPY.filters.status}
-                  </p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {statusDraftEmpty
-                      ? ACTIVE_AGENDA_STATUSES.map(
-                          status => APPOINTMENT_STATUS_META[status].label
-                        ).join(' · ')
-                      : AGENDA_COPY.filters.selectedOf(
-                          draft.statuses.length,
-                          APPOINTMENT_STATUS_ORDER.length
-                        )}
-                  </p>
-                </div>
-                {!statusDraftEmpty && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setDraft(current => ({ ...current, statuses: [] }))
-                    }
-                  >
-                    {AGENDA_COPY.filters.clear}
-                  </Button>
-                )}
-              </header>
-
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDraft(current => ({ ...current, statuses: [] }))
-                  }
-                  aria-pressed={statusDraftEmpty}
-                  className={cn(
-                    'rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                    statusDraftEmpty
-                      ? 'border-primary bg-primary/10 text-foreground'
-                      : 'border-border text-muted-foreground hover:bg-muted/60'
-                  )}
-                >
-                  {AGENDA_COPY.filters.activeStatuses}
-                </button>
-
-                {APPOINTMENT_STATUS_ORDER.map(status => {
-                  const selected = draft.statuses.includes(status)
-
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      onClick={() =>
-                        setDraft(current => ({
-                          ...current,
-                          statuses: toggleStatus(current.statuses, status)
-                        }))
-                      }
-                      aria-pressed={selected}
-                      className={cn(
-                        'flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                        selected
-                          ? 'border-primary bg-primary/10 text-foreground'
-                          : 'border-border text-muted-foreground hover:bg-muted/60'
-                      )}
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          'size-2 rounded-full',
-                          APPOINTMENT_STATUS_META[status].accent
-                        )}
-                      />
-                      {APPOINTMENT_STATUS_META[status].label}
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
           </div>
 
           <div className="flex flex-none flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -331,11 +220,7 @@ export const AgendaFilters = ({
                   className="flex-1 sm:flex-none"
                   disabled={draftCount === 0}
                   onClick={() =>
-                    setDraft({
-                      professionalIds: [],
-                      serviceIds: [],
-                      statuses: []
-                    })
+                    setDraft({ professionalIds: [], serviceIds: [] })
                   }
                 >
                   {AGENDA_COPY.filters.clearAll}

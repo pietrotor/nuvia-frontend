@@ -19,10 +19,9 @@ import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { ProfessionalsGrid } from '../../components/ProfessionalsGrid'
 import { PROFESSIONALS_COPY } from '../../constants'
+import { useTeamDayLoad } from '../../hooks/useTeamDayLoad'
 import { useUpdateProfessional } from '../../services'
-
-/** A team this size is read, not searched: the box only earns its line above that. */
-const SEARCHABLE_FROM = 7
+import { SEARCHABLE_FROM } from './constants'
 
 export const ProfessionalsPage = () => {
   const queryClient = useQueryClient()
@@ -31,6 +30,9 @@ export const ProfessionalsPage = () => {
     useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })
   const servicesQuery = useServices()
+  const appointmentsByProfessionalId = useTeamDayLoad({
+    branchId: branch?.id ?? null
+  })
   const updateMutation = useUpdateProfessional()
   const timeZone = useBusinessTimezone()
   const { values, filters } = usePagination()
@@ -152,6 +154,7 @@ export const ProfessionalsPage = () => {
         <ProfessionalsGrid
           professionals={visibleProfessionals}
           serviceNamesByProfessionalId={serviceNamesByProfessionalId}
+          appointmentsByProfessionalId={appointmentsByProfessionalId}
           today={today}
           isLoading={isLoading}
           onEdit={openEdit}

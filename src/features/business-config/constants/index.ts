@@ -181,7 +181,34 @@ export const BUSINESS_CONFIG_COPY = {
     title: 'Tu WhatsApp no está conectado',
     description:
       'Mientras siga así, tu asistente no puede recibir ni responder mensajes.',
-    action: 'Ver WhatsApp'
+    action: 'Ver WhatsApp',
+    needsRelinkTitle: 'Hay que volver a vincular WhatsApp',
+    needsRelinkDescription:
+      'La sesión se cerró. Hasta que escanees el código de nuevo, tu asistente no puede atender.'
+  },
+  whatsappLink: {
+    connect: 'Vincular WhatsApp',
+    reconnect: 'Volver a vincular',
+    refreshQr: 'Nuevo código',
+    cancelPairing: 'Cancelar',
+    disconnect: 'Desvincular',
+    disconnectConfirm:
+      '¿Desvincular WhatsApp? Tu asistente deja de recibir y responder mensajes hasta que lo vuelvas a vincular.',
+    disconnectConfirmLabel: 'Desvincular',
+    pairingHint: 'Esperando que escanees el código…',
+    stepsTitle: 'Cómo vincularlo',
+    steps: [
+      'Abrí WhatsApp en tu celular.',
+      'Andá a Dispositivos vinculados.',
+      'Tocá Vincular un dispositivo y escaneá este código.'
+    ],
+    pairingCodeLabel: 'Código de vinculación',
+    connectedPhoneLabel: 'Número vinculado',
+    needsRelink: 'Hay que volver a vincular',
+    qrAriaLabel: 'Código QR para vincular WhatsApp',
+    qrLoading: 'Generando el código QR…',
+    connectedToast: 'WhatsApp vinculado. Tu asistente ya puede atender.',
+    disconnectedToast: 'WhatsApp desvinculado.'
   },
   sections: {
     [SettingsSectionEnum.ASSISTANT]: {
@@ -200,7 +227,8 @@ export const BUSINESS_CONFIG_COPY = {
     },
     [SettingsSectionEnum.WHATSAPP]: {
       title: 'WhatsApp',
-      description: 'El número por el que tu asistente conversa con tus clientas.'
+      description:
+        'Vinculá el número por el que tu asistente conversa con tus clientas.'
     },
     [SettingsSectionEnum.BUSINESS]: {
       title: 'Tu negocio',
@@ -257,9 +285,12 @@ export const BUSINESS_CONFIG_COPY = {
       label: 'Estado'
     },
     whatsappPhone: {
-      label: 'Número de WhatsApp',
-      hint: 'Con código de país, así: +59171234567.',
+      label: 'Número de contacto',
+      hint: 'Opcional. Con código de país, así: +59171234567. Vincular el WhatsApp es lo que enciende a tu asistente.',
       placeholder: '+59171234567'
+    },
+    whatsappQr: {
+      label: 'Código para vincular'
     },
     businessCategory: {
       label: 'Rubro'

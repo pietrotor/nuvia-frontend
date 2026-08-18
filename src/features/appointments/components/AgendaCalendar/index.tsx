@@ -1,5 +1,19 @@
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  MouseSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent
+} from '@dnd-kit/core'
+import {
+  horizontalListSortingStrategy,
+  SortableContext,
+  sortableKeyboardCoordinates
+} from '@dnd-kit/sortable'
 import { DateTime } from 'luxon'
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Calendar,
   luxonLocalizer,
@@ -8,7 +22,8 @@ import {
   type ToolbarProps
 } from 'react-big-calendar'
 import withDragAndDrop, {
-  type EventInteractionArgs
+  type EventInteractionArgs,
+  type OnDragStartArgs
 } from 'react-big-calendar/lib/addons/dragAndDrop'
 
 import { useStableCallback } from '@/hooks/useStableCallback'
@@ -16,8 +31,13 @@ import { cn } from '@/utils/cn'
 import { toBusinessWallClock } from '@/utils/toBusinessWallClock'
 
 import { AGENDA_COPY, APPOINTMENT_STATUS_META } from '../../constants'
-import { AgendaViewEnum, AppointmentActionEnum } from '../../types'
+import {
+  AgendaViewEnum,
+  AppointmentActionEnum,
+  type IAppointment
+} from '../../types'
 import { availableActions } from '../../utils/availableActions'
+import { canPerformService } from '../../utils/canPerformService'
 import {
   AgendaDayHeader,
   AgendaEntryCard,
@@ -36,7 +56,9 @@ import {
 import {
   agendaHourBounds,
   isWorkingSlot,
+  MoveDecisionEnum,
   toAgendaEntries,
+  toMoveDecision,
   toProfessionalPreview,
   toSlotAnchor
 } from './utils'
@@ -92,12 +114,101 @@ export const AgendaCalendar = ({
   onSelectSlot,
   selection = null,
   onMove,
-  onProfessionalSelect
+  onMoveBlocked,
+  onProfessionalSelect,
+  onProfessionalReorder
 }: IAgendaCalendarProps) => {
   const isDayView = view === AgendaViewEnum.DAY
   const showProfessional = !isDayView
   const isMultiColumn = isDayView && professionals.length > 2
   const isDense = isDayView && professionals.length >= DENSE_COLUMN_COUNT
+  const canReorderColumns =
+    isDayView &&
+    Boolean(onProfessionalReorder) &&
+    professionals.length >= 2
+
+  // Mouse only: touch reorders from the sheet so column grips do not fight scrolling.
+  const columnSensors = useSensors(
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 8 }
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates
+    })
+  )
+
+  /* While a column is being dragged, dnd-kit translates the headers to preview the swap.
+   * Each name lives inside an `.rbc-header` cell that clips its overflow, so the shifted
+   * content would vanish as it crosses into the neighbour cell. The flag lifts that
+   * clipping for the duration of the drag only. */
+  const [isReordering, setIsReordering] = useState(false)
+
+  const handleColumnDragStart = useCallback(() => {
+    setIsReordering(true)
+  }, [])
+
+  const handleColumnDragEnd = useCallback(
+    ({ active, over }: DragEndEvent) => {
+      setIsReordering(false)
+      if (!over || active.id === over.id) return
+      onProfessionalReorder?.(String(active.id), String(over.id))
+    },
+    [onProfessionalReorder]
+  )
+
+  const handleColumnDragCancel = useCallback(() => {
+    setIsReordering(false)
+  }, [])
+
+  /* The appointment currently in the air, so the columns that cannot take it can say so
+   * before it is dropped. Only a move: stretching a card never changes whose column it is
+   * in. */
+  const [movingAppointment, setMovingAppointment] =
+    useState<IAppointment | null>(null)
+
+  const handleEntryDragStart = useCallback(
+    ({ event, action }: OnDragStartArgs<IAgendaEntry>) =>
+      setMovingAppointment(
+        action === 'move' ? (event.appointment ?? null) : null
+      ),
+    []
+  )
+
+  /* The library says when a drag begins and only reports the ones that land, so releasing
+   * anywhere is what ends this. The drop itself is validated from its own arguments, so
+   * clearing here can never let an invalid move through. */
+  useEffect(() => {
+    if (!movingAppointment) return
+
+    const stop = () => setMovingAppointment(null)
+
+    window.addEventListener('mouseup', stop)
+    window.addEventListener('touchend', stop)
+    window.addEventListener('dragend', stop)
+
+    return () => {
+      window.removeEventListener('mouseup', stop)
+      window.removeEventListener('touchend', stop)
+      window.removeEventListener('dragend', stop)
+    }
+  }, [movingAppointment])
+
+  const blockedProfessionalIds = useMemo(() => {
+    if (!isDayView || !movingAppointment) return null
+
+    const ids = professionals
+      .filter(
+        ({ id }) =>
+          !canPerformService({
+            services,
+            serviceId: movingAppointment.service.id,
+            professionalId: id
+          })
+      )
+      .map(({ id }) => id)
+
+    return ids.length > 0 ? new Set(ids) : null
+  }, [isDayView, movingAppointment, professionals, services])
 
   const events = useMemo(
     () =>
@@ -134,8 +245,8 @@ export const AgendaCalendar = ({
    * not inside the header, because everything it is made of — the day, the catalogue, the
    * appointments — changes constantly, and a header that took them as props would be a new
    * component on every change. */
-  const resources = useMemo<IAgendaResource[] | undefined>(() => {
-    if (!isDayView) return undefined
+  const previews = useMemo(() => {
+    if (!isDayView) return null
 
     // One reading of the clock for the whole team: columns should not disagree on "now".
     const now = toBusinessWallClock(new Date(), timeZone)
@@ -152,6 +263,17 @@ export const AgendaCalendar = ({
       })
     }))
   }, [isDayView, professionals, services, overviewAppointments, date, timeZone])
+
+  /* Kept apart from the previews so that picking up a card only recomputes who may take
+   * it, and not the whole snapshot every header is showing. */
+  const resources = useMemo<IAgendaResource[] | undefined>(
+    () =>
+      previews?.map(professional => ({
+        ...professional,
+        isBlocked: blockedProfessionalIds?.has(professional.id) ?? false
+      })),
+    [previews, blockedProfessionalIds]
+  )
 
   const { min, max } = useMemo(
     () => agendaHourBounds(professionals),
@@ -194,15 +316,22 @@ export const AgendaCalendar = ({
   }, [])
 
   const slotPropGetter = useCallback(
-    (slot: Date, resourceId?: number | string) =>
-      isWorkingSlot(
-        professionals,
-        slot,
-        isDayView ? (resourceId as string | undefined) : undefined
+    (slot: Date, resourceId?: number | string) => {
+      const professionalId = isDayView
+        ? (resourceId as string | undefined)
+        : undefined
+
+      const className = cn(
+        !isWorkingSlot(professionals, slot, professionalId) &&
+          'agenda-slot--off',
+        professionalId &&
+          blockedProfessionalIds?.has(professionalId) &&
+          'agenda-slot--blocked'
       )
-        ? {}
-        : { className: 'agenda-slot--off' },
-    [professionals, isDayView]
+
+      return className ? { className } : {}
+    },
+    [professionals, isDayView, blockedProfessionalIds]
   )
 
   const dayPropGetter = useCallback(
@@ -249,6 +378,7 @@ export const AgendaCalendar = ({
         <AgendaResourceHeader
           resource={props.resource}
           isDense={isDense}
+          sortable={canReorderColumns}
           onProfessionalSelect={selectProfessional}
         />
       ),
@@ -268,7 +398,7 @@ export const AgendaCalendar = ({
         )
       }
     }),
-    [getNow, selectProfessional, showProfessional, isDense]
+    [getNow, selectProfessional, showProfessional, isDense, canReorderColumns]
   )
 
   const handleDrillDown = useCallback(
@@ -311,50 +441,27 @@ export const AgendaCalendar = ({
 
   const handleEventDrop = useCallback(
     ({ event, start, end, resourceId }: EventInteractionArgs<IAgendaEntry>) => {
-      if (!event.appointment) return
-
-      onMove?.({
-        appointment: event.appointment,
+      const decision = toMoveDecision({
+        event,
         start: toDate(start),
         end: toDate(end),
-        // Outside the day view there are no columns, so the professional does not change.
-        professionalId:
-          (resourceId as string | undefined) ??
-          event.appointment.professional.id
+        resourceId: resourceId as string | undefined,
+        services
       })
+
+      if (!decision) return
+
+      if (decision.kind === MoveDecisionEnum.BLOCKED) {
+        onMoveBlocked?.(decision.blocked)
+        return
+      }
+
+      onMove?.(decision.move)
     },
-    [onMove]
+    [onMove, onMoveBlocked, services]
   )
 
-  return (
-    <div
-      className={cn(
-        'agenda-calendar relative h-full min-h-0',
-        // Drives the hover on free slots: no point offering one where nothing opens.
-        onSelectSlot && 'agenda-calendar--selectable',
-        isMultiColumn && 'agenda-calendar--multi-column',
-        isDense && 'agenda-calendar--dense'
-      )}
-      // How wide the day has to be to give every professional a column worth reading.
-      style={{ ['--agenda-columns' as string]: professionals.length }}
-    >
-      {isLoading && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="absolute inset-x-0 top-0 z-30 h-1 overflow-hidden bg-primary/15"
-        >
-          <span className="block h-full w-1/3 animate-[agenda-loading_1.2s_ease-in-out_infinite] bg-primary" />
-          <span className="sr-only">{AGENDA_COPY.loadingStatus}</span>
-        </div>
-      )}
-
-      {isMultiColumn && (
-        <p className="agenda-scroll-hint pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
-          {AGENDA_COPY.scrollColumnsHint(professionals.length)}
-        </p>
-      )}
-
+  const calendar = (
       <DraggableCalendar
         localizer={localizer}
         culture="es"
@@ -394,6 +501,7 @@ export const AgendaCalendar = ({
         resizable
         resizableAccessor={isDraggable}
         draggableAccessor={isDraggable}
+        onDragStart={handleEntryDragStart}
         onEventDrop={handleEventDrop}
         onEventResize={handleEventDrop}
         resources={resources}
@@ -408,6 +516,65 @@ export const AgendaCalendar = ({
           ['--agenda-hour-height' as string]: `${HOUR_HEIGHT_PX}px`
         }}
       />
+  )
+
+  return (
+    <div
+      className={cn(
+        'agenda-calendar relative h-full min-h-0',
+        // Drives the hover on free slots: no point offering one where nothing opens.
+        onSelectSlot && 'agenda-calendar--selectable',
+        isMultiColumn && 'agenda-calendar--multi-column',
+        isDense && 'agenda-calendar--dense',
+        isReordering && 'agenda-calendar--reordering',
+        blockedProfessionalIds && 'agenda-calendar--moving'
+      )}
+      // How wide the day has to be to give every professional a column worth reading.
+      style={{ ['--agenda-columns' as string]: professionals.length }}
+    >
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="absolute inset-x-0 top-0 z-30 h-1 overflow-hidden bg-primary/15"
+        >
+          <span className="block h-full w-1/3 animate-[agenda-loading_1.2s_ease-in-out_infinite] bg-primary" />
+          <span className="sr-only">{AGENDA_COPY.loadingStatus}</span>
+        </div>
+      )}
+
+      {isMultiColumn && (
+        <p className="agenda-scroll-hint pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
+          {AGENDA_COPY.scrollColumnsHint(professionals.length)}
+        </p>
+      )}
+
+      {/* The hatching over the closed columns needs one line to be read as a rule and not
+        * as a glitch. Floats, so picking up a card never moves the grid under it. */}
+      {movingAppointment && blockedProfessionalIds && (
+        <p className="pointer-events-none absolute left-1/2 top-2 z-30 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
+          {AGENDA_COPY.dragBlockedHint(movingAppointment.service.name)}
+        </p>
+      )}
+
+      {canReorderColumns ? (
+        <DndContext
+          sensors={columnSensors}
+          collisionDetection={closestCenter}
+          onDragStart={handleColumnDragStart}
+          onDragEnd={handleColumnDragEnd}
+          onDragCancel={handleColumnDragCancel}
+        >
+          <SortableContext
+            items={professionals.map(professional => professional.id)}
+            strategy={horizontalListSortingStrategy}
+          >
+            {calendar}
+          </SortableContext>
+        </DndContext>
+      ) : (
+        calendar
+      )}
     </div>
   )
 }

@@ -50,17 +50,46 @@ y configuración del negocio. No meter todo en un solo "Guardar" gigante.
 Pantalla de lectura sobre una persona: clienta y profesional.
 
 ```
-DetailHeader (volver + avatar + nombre + señal + acción primaria)
+DetailHeader (volver + avatar + nombre + señal + acción operativa + Editar en outline)
 grid de dos columnas en lg: identidad (19rem) | actividad (44rem)
   izquierda  → DetailSection: cómo contactarla, sus datos fijos, su resumen
-  derecha    → próximas citas y después el historial agrupado por mes
+  derecha    → lo que viene (el historial completo, si hay pestañas, es de la suya)
 ```
+
+Cuando la ficha carga **más de un trabajo** —leer el estado de la persona y además
+configurarla— se parte en pestañas (`Tabs` del design system) en vez de apilar todo en un
+scroll:
+
+- La pestaña activa vive en la URL (`?tab=`), y la primera **no** se escribe en la query
+  string. Así se comparte o recarga la pantalla exacta, igual que la agenda.
+- La primera pestaña es siempre la de lectura operativa (lo que se consulta todos los días)
+  y es la que conserva el grid de dos columnas.
+- Un editor de configuración va en **su propia** pestaña. La anatomía #4 es de lectura: un
+  formulario por sección con su propio submit es la #3, y metido en la columna de identidad
+  le gana el lugar de arriba a lo que se mira a diario.
+- La barra va envuelta en `-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0`, para que en el
+  celular scrollee la barra y no la página. Mientras carga, `SkeletonTabsList` reserva su
+  alto para que no aparezca una fila nueva al montar.
+
+Referencias: `ProfessionalDetailPage` (Resumen / Citas / Servicios / Horarios) y
+`ClientDetailPage`.
 
 Reglas propias:
 
 - El nombre vive **solo** en el `DetailHeader`. Ninguna sección lo repite.
 - La bajada del header dice algo de la persona (desde cuándo viene, cuánto hace que no
-  aparece), nunca describe la página.
+  aparece, qué turno tiene hoy), nunca describe la página **ni repite** un dato que una
+  sección de abajo ya muestra. Un número que todavía se está contando no va: `null` y `0`
+  no son lo mismo, y un "0 citas" equivocado es peor que ningún número.
+- La acción primaria del header es la **operativa** sobre la persona —WhatsApp en la
+  clienta, ver en agenda en el profesional— y "Editar" siempre queda en `variant="outline"`.
+  Editar es lo que menos se hace: no puede ser el botón más fuerte de la pantalla.
+- Los enlaces a otra pantalla del panel viajan por el contrato de query string de la
+  pantalla destino (`useAgendaFilters` para la agenda) y con `resolveRoutePath`; nunca
+  armando la ruta a mano.
+- **En mobile la columna de actividad va primera**, y primera en el DOM, no solo en el
+  orden visual: lo que sigue le gana al dato fijo, y el foco tiene que seguir a lo que se
+  ve. Desde `lg` se reordena con `lg:order-*`.
 - Cero cajas nuevas: `DetailSection` agrupa con título chico en mayúsculas, aire y, cuando hace
   falta marcar estado, relleno tonal (`bg-muted/40`). Vale la regla de una superficie por vista.
 - Los números no pesan todos igual: uno es el titular y el resto es metadato. El color aparece
@@ -73,6 +102,9 @@ Reglas propias:
 | Pieza | Dónde | Regla |
 |---|---|---|
 | `StatusBadge` | `src/components/StatusBadge` | Único para activo / inactivo. Texto siempre visible. |
+| Tarjeta de catálogo | `features/professionals/components/ProfessionalCard` | Cuando la fila es una persona: retrato circular centrado como foco sobre un halo suave del color de identidad, nombre y servicios centrados, datos operativos alineados y pie de acciones. Una superficie (`shadow-surface`, sin borde), acciones `ghost`. |
+| `WeekStrip` | `src/components/WeekStrip` | La semana de un vistazo. Peso y color, un solo acento (hoy); nunca siete casilleros pintados. |
+| `ProfessionalAvatar` + `getAvatarTint` | `features/professionals/components/ProfessionalAvatar` | Avatar de una persona con su tint de identidad (paleta fija de seis). Identidad, no estado; inactivo → neutro. Único lugar con hue fuera de `primary` y la escala semántica. |
 | `DetailHeader` / `DetailSection` | `src/components/` | Encabezado y agrupador de fichas y detalles. `PageHeader` queda para listados y config. |
 | `WeeklySchedule` | `src/components/WeeklySchedule` | Semana día por día para leer. `formatWeeklyHours` es para celdas de tabla. |
 | Celdas | `src/components/table-cells` | Dinero (`formatMoney`), duración, equipo, horario resumido. |

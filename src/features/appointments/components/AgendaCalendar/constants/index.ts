@@ -10,8 +10,18 @@ export const AGENDA_VIEW_LABELS: Record<AgendaViewEnum, string> = {
 export const FALLBACK_OPENING_HOUR = 8
 export const FALLBACK_CLOSING_HOUR = 21
 
-/** One hour of grid is this tall; two rows of 30 min read comfortably. */
+/**
+ * One hour of grid is this tall, so a 30 min slot is 44px: two lines of card fit, and the
+ * empty half hour is a touch target of the size a finger actually needs. It does not shrink
+ * on a phone for that second reason — the vertical scroll is the cheaper thing to give up.
+ */
 export const HOUR_HEIGHT_PX = 88
+
+/**
+ * Short enough that the tip feels attached to what the pointer is on, long enough that
+ * crossing the bar on the way somewhere else stays quiet.
+ */
+export const TOOLTIP_DELAY_MS = 200
 
 export const AGENDA_MESSAGES = {
   date: 'Fecha',

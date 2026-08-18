@@ -98,3 +98,17 @@ export interface IOfferServiceAtBranchPayload {
   depositQrId?: string | null
   isActive?: boolean
 }
+
+export interface IBranchProfessionalServiceWindow {
+  branchId: string
+  professionalId: string
+  serviceId: string
+  weeklyHours: TWeeklyHours
+  isActive: boolean
+}
+
+export interface IUpsertServiceWindowPayload {
+  weeklyHours: TWeeklyHours
+  isActive?: boolean
+}
+

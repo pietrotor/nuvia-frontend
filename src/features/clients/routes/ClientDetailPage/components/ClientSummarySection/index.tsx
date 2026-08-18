@@ -6,25 +6,12 @@ import {
   AppointmentActivitySection,
   AppointmentHistorySummary
 } from '@/features/appointments/components'
-import type { IAppointment } from '@/features/appointments/types'
-import type { IAppointmentRelation } from '@/features/appointments/utils/describeAppointmentRelation'
-import type { IAppointmentHistoryCounts } from '@/features/appointments/utils/summarizeAppointmentHistory'
 import { splitAppointmentHistory } from '@/features/appointments/utils/splitAppointmentHistory'
 import { phoneCallLink } from '@/utils/contactLinks'
 import { formatPhoneDisplay } from '@/utils/formatPhoneDisplay'
 
 import { CLIENTS_COPY } from '../../../../constants'
-import type { IClient } from '../../../../types'
-
-interface IClientSummarySectionProps {
-  client: IClient
-  appointments: IAppointment[]
-  counts: IAppointmentHistoryCounts
-  relation: IAppointmentRelation
-  timeZone: string
-  isLoading: boolean
-  onSelectAppointment: (appointment: IAppointment) => void
-}
+import type { IClientSummarySectionProps } from './types'
 
 export const ClientSummarySection = ({
   client,

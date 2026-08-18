@@ -1,6 +1,7 @@
-import { Alert, Button, Skeleton } from 'design-system-eduno'
+import { Alert, Button } from 'design-system-eduno'
 
 import { SubscriptionPlanCard } from '@/features/subscription/components/SubscriptionPlanCard'
+import { SubscriptionPlanCardSkeleton } from '@/features/subscription/components/SubscriptionPlanCard/Skeleton'
 import { SUBSCRIPTION_COPY } from '@/features/subscription/constants'
 import { useMySubscription } from '@/features/subscription/services'
 
@@ -29,7 +30,7 @@ export const PlanSection = () => {
   }
 
   if (subscriptionQuery.isLoading || !subscriptionQuery.data) {
-    return <Skeleton className="h-72 w-full" />
+    return <SubscriptionPlanCardSkeleton />
   }
 
   return <SubscriptionPlanCard subscription={subscriptionQuery.data} />

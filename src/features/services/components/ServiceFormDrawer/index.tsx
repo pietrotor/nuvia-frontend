@@ -4,7 +4,8 @@ import {
   Drawer,
   Input,
   Label,
-  Switch
+  Switch,
+  Textarea
 } from 'design-system-eduno'
 import { Controller } from 'react-hook-form'
 
@@ -87,6 +88,60 @@ export const ServiceFormDrawer = ({
                   {fieldState.error.message}
                 </p>
               ) : null}
+            </div>
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="description"
+          rules={{
+            maxLength: {
+              value: 2000,
+              message: MESSAGE_VALIDATION_ERRORS.invalidField
+            }
+          }}
+          render={({ field, fieldState }) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="service-description">
+                {SERVICES_COPY.fields.description}
+              </Label>
+              <Textarea
+                id="service-description"
+                {...field}
+                disabled={isPending}
+                rows={3}
+                placeholder={SERVICES_COPY.fields.descriptionHint}
+              />
+              <p className="text-xs text-muted-foreground">
+                {SERVICES_COPY.fields.descriptionHint}
+              </p>
+              {fieldState.error?.message ? (
+                <p className="text-sm text-destructive">
+                  {fieldState.error.message}
+                </p>
+              ) : null}
+            </div>
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="keywordsText"
+          render={({ field }) => (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="service-keywords">
+                {SERVICES_COPY.fields.keywords}
+              </Label>
+              <Input
+                id="service-keywords"
+                {...field}
+                disabled={isPending}
+                placeholder={SERVICES_COPY.fields.keywordsPlaceholder}
+              />
+              <p className="text-xs text-muted-foreground">
+                {SERVICES_COPY.fields.keywordsHint}
+              </p>
             </div>
           )}
         />
