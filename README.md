@@ -11,6 +11,7 @@ pnpm lint
 ```
 
 La API del backend se configura con `VITE_API_URL` (default `http://localhost:3000/api/v1`).
+En producción (Vercel) usá `https://api.nuvi.lat/api/v1` — ver `.env.example`.
 
 ## Dónde está la documentación
 
