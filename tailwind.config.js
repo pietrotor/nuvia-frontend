@@ -71,7 +71,11 @@ export default {
         surface:
           '0 0 0 1px hsl(var(--foreground) / 0.08), 0 1px 2px -1px hsl(var(--foreground) / 0.1), 0 8px 20px -14px hsl(var(--foreground) / 0.25)',
         'surface-raised':
-          '0 0 0 1px hsl(var(--foreground) / 0.1), 0 10px 24px -10px hsl(var(--foreground) / 0.22)'
+          '0 0 0 1px hsl(var(--foreground) / 0.1), 0 10px 24px -10px hsl(var(--foreground) / 0.22)',
+        // A surface that draws its own grid — the agenda — takes the depth without the
+        // hairline: an outline around something already full of lines reads as a frame.
+        panel:
+          '0 1px 2px -1px hsl(var(--foreground) / 0.12), 0 14px 34px -22px hsl(var(--foreground) / 0.4)'
       },
       fontFamily: {
         sans: ['Poppins', 'system-ui', 'sans-serif']

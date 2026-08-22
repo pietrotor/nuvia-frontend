@@ -18,3 +18,8 @@ export {
   updateScheduleBlock,
   useUpdateScheduleBlock
 } from './useUpdateScheduleBlock'
+export { verifyDeposit, useVerifyDeposit } from './useVerifyDeposit'
+export {
+  uploadDepositReceipt,
+  useUploadDepositReceipt
+} from './useUploadDepositReceipt'

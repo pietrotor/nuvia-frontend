@@ -9,6 +9,9 @@ export const PATTERNS = {
   slug: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
   // Only checks the shape of a pasted link, for fields the API stores as a plain URL.
   optionalHttpUrl: /^$|^https?:\/\/\S+$/,
+  // Decimal money as the API accepts it: no thousands separator and at most two decimals.
+  decimalMoney: /^\d{1,10}(?:\.\d{1,2})?$/,
+  optionalDecimalMoney: /^$|^\d{1,10}(?:\.\d{1,2})?$/,
   hasUpperCase: /[A-Z]/,
   hasLowerCase: /[a-z]/,
   hasNumber: /\d/,

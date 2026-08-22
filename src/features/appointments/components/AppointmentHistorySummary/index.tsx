@@ -24,14 +24,14 @@ export const AppointmentHistorySummary = ({
   if (isLoading) {
     return (
       <div className="flex flex-col gap-2" aria-busy="true">
-        <p className="flex items-baseline gap-2" aria-hidden>
+        <div className="flex items-baseline gap-2" aria-hidden>
           <SkeletonLine className="h-6 w-10" />
           <SkeletonLine className="w-24" />
-        </p>
-        <p className="flex items-center gap-2" aria-hidden>
+        </div>
+        <div className="flex items-center gap-2" aria-hidden>
           <SkeletonLine className="w-20" delayMs={90} />
           <SkeletonLine className="w-24" delayMs={90} />
-        </p>
+        </div>
       </div>
     )
   }

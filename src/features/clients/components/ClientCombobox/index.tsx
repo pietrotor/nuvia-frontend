@@ -7,22 +7,29 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  ErrorField,
   Input,
   Plus,
   Popover,
   PopoverContent,
   PopoverTrigger
 } from 'design-system-eduno'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
+import { InitialsAvatar } from '@/components/table-cells'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { useNotifications } from '@/hooks/useNotifications'
 import { cn } from '@/utils/cn'
 import { getApiError } from '@/utils/getApiError'
-import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
+import { parsePhoneDraft } from '@/utils/phone'
+import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
 import { useCreateClient } from '../../services/useCreateClient'
 import { useSearchClients } from '../../services/useSearchClients'
+import { CLIENTS_COPY } from '../../constants'
 import type { IClientComboboxProps } from './types'
 
 /**
@@ -33,15 +40,21 @@ import type { IClientComboboxProps } from './types'
 export const ClientCombobox = ({
   value,
   onChange,
-  disabled = false
+  disabled = false,
+  error,
+  hasError = false
 }: IClientComboboxProps) => {
   const { addErrorNotification } = useNotifications()
+  const { countryCode, isReady } = useBusinessCountry()
+  const listId = useId()
 
   const [isOpen, setIsOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [isRegistering, setIsRegistering] = useState(false)
   const [newName, setNewName] = useState('')
-  const [newPhone, setNewPhone] = useState('')
+  const [newPhone, setNewPhone] = useState<string | null>(null)
+  const [nameError, setNameError] = useState<string>()
+  const [phoneError, setPhoneError] = useState<string>()
 
   const debouncedSearch = useDebouncedValue(search)
 
@@ -55,7 +68,9 @@ export const ClientCombobox = ({
     setSearch('')
     setIsRegistering(false)
     setNewName('')
-    setNewPhone('')
+    setNewPhone(null)
+    setNameError(undefined)
+    setPhoneError(undefined)
   }
 
   const createMutation = useCreateClient({
@@ -71,30 +86,77 @@ export const ClientCombobox = ({
   // The term is used as the starting point: whoever typed a name gets it prefilled.
   const startRegistering = () => {
     setIsRegistering(true)
-    if (PATTERNS.phoneE164.test(search)) setNewPhone(search)
+    const parsedPhone = parsePhoneDraft(search, countryCode, countryCode)
+    if (parsedPhone.e164) setNewPhone(parsedPhone.e164)
     else setNewName(search)
   }
 
-  const isPhoneValid = PATTERNS.phoneE164.test(newPhone)
-  const canRegister = newName.trim().length > 1 && isPhoneValid
+  const isPhoneBlocked = !isReady && !newPhone
+  const registerClient = () => {
+    const nextNameError =
+      newName.trim().length > 1
+        ? undefined
+        : MESSAGE_VALIDATION_ERRORS.tooShort(2)
+    const nextPhoneError = newPhone
+      ? undefined
+      : MESSAGE_VALIDATION_ERRORS.invalidPhone
+
+    setNameError(nextNameError)
+    setPhoneError(nextPhoneError)
+    if (nextNameError || nextPhoneError || !newPhone) return
+
+    createMutation.mutate({
+      name: newName.trim(),
+      phoneE164: newPhone
+    })
+  }
 
   return (
-    <Popover open={isOpen} onOpenChange={open => (open ? setIsOpen(true) : close())}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          disabled={disabled}
-          className={cn(
-            'w-full justify-between font-normal',
-            !value && 'text-muted-foreground'
+    <div>
+      <Popover
+        modal
+        open={isOpen}
+        onOpenChange={open => (open ? setIsOpen(true) : close())}
+      >
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={isOpen}
+            aria-controls={listId}
+            aria-invalid={hasError || Boolean(error)}
+            disabled={disabled}
+            className={cn(
+              'h-11 w-full justify-between bg-background px-3 font-normal',
+              !value && 'text-muted-foreground',
+              (hasError || error) && 'border-destructive'
+            )}
+          >
+          {value ? (
+            <span className="flex min-w-0 items-center gap-2.5 text-left">
+              <InitialsAvatar name={value.name} />
+              <span className="min-w-0">
+                <span className="block truncate font-medium text-foreground">
+                  {value.name}
+                </span>
+                <PhoneDisplay
+                  phoneE164={value.phoneE164}
+                  businessCountry={countryCode}
+                  className="text-xs text-muted-foreground"
+                />
+              </span>
+            </span>
+          ) : (
+            'Buscar clienta'
           )}
-        >
-          {value ? `${value.name} · ${value.phoneE164}` : 'Buscar clienta'}
-          <ChevronDown className="size-4 opacity-50" />
-        </Button>
-      </PopoverTrigger>
+          <ChevronDown aria-hidden className="size-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
 
-      <PopoverContent align="start" className="w-[min(22rem,90vw)] p-0">
+      <PopoverContent
+        align="start"
+        className="w-[min(24rem,calc(100vw-2rem))] p-0"
+      >
         {isRegistering ? (
           <div className="flex flex-col gap-3 p-3">
             <p className="text-sm font-medium text-foreground">Clienta nueva</p>
@@ -102,21 +164,28 @@ export const ClientCombobox = ({
             <Input
               label="Nombre"
               value={newName}
-              onChange={event => setNewName(event.target.value)}
+              onChange={event => {
+                setNewName(event.target.value)
+                setNameError(undefined)
+              }}
               placeholder="María López"
+              error={nameError}
+              hasError={Boolean(nameError)}
             />
 
-            <Input
+            <PhoneE164Field
+              id="client-combobox-phone"
               label="WhatsApp"
               value={newPhone}
-              onChange={event => setNewPhone(event.target.value)}
-              placeholder="+59171234567"
-              error={
-                newPhone && !isPhoneValid
-                  ? MESSAGE_VALIDATION_ERRORS.invalidPhone
-                  : undefined
-              }
-              hasError={Boolean(newPhone) && !isPhoneValid}
+              onChange={next => {
+                setNewPhone(next)
+                setPhoneError(undefined)
+              }}
+              defaultCountry={countryCode}
+              disabled={createMutation.isPending || isPhoneBlocked}
+              countrySelectorDisabled={isPhoneBlocked}
+              required
+              error={phoneError}
             />
 
             <div className="flex gap-2">
@@ -129,14 +198,9 @@ export const ClientCombobox = ({
                 Volver
               </Button>
               <Button
-                disabled={!canRegister || createMutation.isPending}
+                disabled={createMutation.isPending}
                 isLoading={createMutation.isPending}
-                onClick={() =>
-                  createMutation.mutate({
-                    name: newName.trim(),
-                    phoneE164: newPhone.trim()
-                  })
-                }
+                onClick={registerClient}
                 fullWidth
               >
                 Guardar
@@ -152,7 +216,12 @@ export const ClientCombobox = ({
               placeholder="Nombre o número"
             />
 
-            <CommandList>
+            <CommandList
+              id={listId}
+              className="max-h-72 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+              onWheelCapture={event => event.stopPropagation()}
+              onTouchMoveCapture={event => event.stopPropagation()}
+            >
               {clientsQuery.isLoading ? (
                 <p className="p-4 text-sm text-muted-foreground">Buscando…</p>
               ) : (
@@ -164,16 +233,25 @@ export const ClientCombobox = ({
                   <CommandItem
                     key={client.id}
                     value={client.id}
+                    className="min-h-12 cursor-pointer gap-3 px-2.5 py-2"
                     onSelect={() => {
                       onChange(client)
                       close()
                     }}
                   >
+                    <InitialsAvatar
+                      name={client.name}
+                      className="size-9 text-xs"
+                    />
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate">{client.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {client.phoneE164}
+                      <span className="truncate font-medium text-foreground">
+                        {client.name ?? CLIENTS_COPY.unnamedClient}
                       </span>
+                      <PhoneDisplay
+                        phoneE164={client.phoneE164}
+                        businessCountry={countryCode}
+                        className="text-xs text-muted-foreground"
+                      />
                     </span>
                   </CommandItem>
                 ))}
@@ -188,7 +266,9 @@ export const ClientCombobox = ({
             </div>
           </Command>
         )}
-      </PopoverContent>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+      <ErrorField error={error} />
+    </div>
   )
 }

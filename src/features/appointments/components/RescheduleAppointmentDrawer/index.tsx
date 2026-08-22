@@ -1,11 +1,12 @@
-import { Button, Drawer, EmptyState } from 'design-system-eduno'
+import { Button, EmptyState, ErrorField } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
 
-import { DetailSection } from '@/components'
+import { DetailSection, DrawerLayerId, StackedDrawer } from '@/components'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { toBusinessWallClock } from '@/utils/toBusinessWallClock'
+import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
-import { RESCHEDULE_FORM_COPY } from '../../constants'
+import { AGENDA_COPY, RESCHEDULE_FORM_COPY } from '../../constants'
 import { minutesBetweenIso } from '../../utils/appointmentDuration'
 import { eligibleProfessionals } from '../../utils/eligibleProfessionals'
 import { AppointmentDurationField } from '../AppointmentDurationField'
@@ -42,6 +43,7 @@ export const RescheduleAppointmentDrawer = ({
   const [durationMinutes, setDurationMinutes] = useState(() =>
     minutesBetweenIso(appointment.startsAt, appointment.endsAt)
   )
+  const [hasSubmitted, setHasSubmitted] = useState(false)
 
   const eligible = useMemo(
     () =>
@@ -72,11 +74,12 @@ export const RescheduleAppointmentDrawer = ({
       : null
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.AppointmentReschedule}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title={RESCHEDULE_FORM_COPY.title}
-      description={`${appointment.client.name} · ${appointment.service.name}`}
+      description={`${appointment.client.name ?? AGENDA_COPY.unnamedClient} · ${appointment.service.name}`}
       size="sm"
       footer={
         <div className="flex w-full justify-end gap-2">
@@ -88,18 +91,23 @@ export const RescheduleAppointmentDrawer = ({
             {RESCHEDULE_FORM_COPY.back}
           </Button>
           <Button
-            disabled={!startsAt || !chosenProfessionalId || isPending}
+            disabled={isPending}
             isLoading={isPending}
-            onClick={() =>
-              startsAt &&
-              chosenProfessionalId &&
+            onClick={() => {
+              setHasSubmitted(true)
+              if (
+                startsAt &&
+                chosenProfessionalId &&
+                durationMinutes >= 15
+              ) {
               onSubmit({
                 id: appointment.id,
                 startsAt,
                 professionalId: isHandover ? chosenProfessionalId : undefined,
                 durationMinutes
               })
-            }
+              }
+            }}
           >
             {RESCHEDULE_FORM_COPY.submit}
           </Button>
@@ -138,6 +146,13 @@ export const RescheduleAppointmentDrawer = ({
               }}
               onChange={setStartsAt}
             />
+            <ErrorField
+              error={
+                hasSubmitted && (!startsAt || !chosenProfessionalId)
+                  ? MESSAGE_VALIDATION_ERRORS.required
+                  : undefined
+              }
+            />
 
             <AppointmentDurationField
               startsAt={startsAt}
@@ -151,9 +166,16 @@ export const RescheduleAppointmentDrawer = ({
               }}
               disabled={isPending}
             />
+            <ErrorField
+              error={
+                hasSubmitted && durationMinutes < 15
+                  ? MESSAGE_VALIDATION_ERRORS.numberRange(15, 1440)
+                  : undefined
+              }
+            />
           </>
         )}
       </DetailSection>
-    </Drawer>
+    </StackedDrawer>
   )
 }

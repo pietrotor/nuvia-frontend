@@ -3,5 +3,6 @@ export const PROFESSIONAL_DETAIL_TABS = [
   'summary',
   'appointments',
   'services',
-  'schedule'
+  'schedule',
+  'notifications'
 ] as const

@@ -61,6 +61,7 @@ export const BranchHoursSection = ({ branch }: IBranchHoursSectionProps) => {
       </CardHeader>
 
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           void submit()

@@ -40,6 +40,11 @@ export interface IAgendaEntry {
 export interface IAgendaResource extends IBranchProfessional {
   preview: IProfessionalPreview
   /**
+   * What the column header calls the professional: as much of the name as a column that
+   * narrow can show without cutting it. The whole name stays in `name`.
+   */
+  columnLabel: string
+  /**
    * True while an appointment is being dragged and this column cannot take it, because
    * the professional does not perform its service.
    */
@@ -90,14 +95,20 @@ export interface IAgendaSlotSelection {
 export interface IAgendaCalendarProps {
   appointments: IAppointment[]
   /**
-   * Appointments without status/service filters. Feeds the professional preview so its
-   * counts stay stable while the grid itself is filtered.
+   * Appointments for the visible columns without status filters that would skew the
+   * professional preview. Service focus dims cards on the grid but does not hide them
+   * from these counts.
    */
   overviewAppointments?: IAppointment[]
-  /** With their shift at this branch: the grid shades the hours nobody works. */
-  professionals: IBranchProfessional[]
   /** Active services used by the professional preview chips. */
   services?: IService[]
+  /**
+   * Service focus on the agenda: appointments outside this set stay visible but dimmed.
+   * Empty means no focus.
+   */
+  focusServiceIds?: string[]
+  /** With their shift at this branch: the grid shades the hours nobody works. */
+  professionals: IBranchProfessional[]
   blocks: IScheduleBlock[]
   /** IANA zone the hours are rendered in. */
   timeZone: string

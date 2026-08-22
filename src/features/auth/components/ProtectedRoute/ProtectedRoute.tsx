@@ -2,12 +2,13 @@ import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import Cookies from 'js-cookie'
 
+import { AppPageLoader } from '@/components/AppPageLoader'
+import { COOKIE_NAME } from '@/config'
 import { useAuthStore } from '@/features/auth/store/useAuthStore'
 import { useCurrentUser } from '@/features/auth/services'
 import { resolveRoutePath } from '@/utils/resolveRoutePath'
 
 import type { IProtectedRouteProps } from './types'
-import { COOKIE_NAME } from '@/config'
 
 export const ProtectedRoute = ({
   children,
@@ -62,7 +63,7 @@ export const ProtectedRoute = ({
 
   // Show loading while fetching user
   if (isLoading) {
-    return <div>Loading...</div>
+    return <AppPageLoader />
   }
 
   // The store is filled by the effect above, which only runs after this render,

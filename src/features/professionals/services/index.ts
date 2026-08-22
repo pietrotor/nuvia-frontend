@@ -1,5 +1,8 @@
 export { getProfessionals, useProfessionals } from './useProfessionals'
 export { useProfessional } from './useProfessional'
 export { useProfessionalAppointments } from './useProfessionalAppointments'
+export { useProfessionalNotifications } from './useProfessionalNotifications'
+export { useUpsertProfessionalNotification } from './useUpsertProfessionalNotification'
+export { useDisableProfessionalNotification } from './useDisableProfessionalNotification'
 export { useCreateProfessional } from './useCreateProfessional'
 export { useUpdateProfessional } from './useUpdateProfessional'

@@ -1,6 +1,8 @@
+import type { CountryCode } from 'libphonenumber-js'
 import { Label, Selector } from 'design-system-eduno'
 
 import { PageHeader } from '@/components/PageHeader'
+import { DEFAULT_PHONE_COUNTRY } from '@/utils/phone'
 
 import { ConversationList } from '../../components/ConversationList'
 import { ConversationThread } from '../../components/ConversationThread'
@@ -51,6 +53,10 @@ export const AgentTracesPage = () => {
     label: tenant.name
   }))
 
+  const selectedTenant = (tenantsQuery.data ?? []).find(
+    tenant => tenant.id === tenantId
+  )
+
   return (
     <div className="flex h-[calc(100vh-5rem)] flex-col gap-4 p-4 md:p-6">
       <PageHeader
@@ -79,6 +85,10 @@ export const AgentTracesPage = () => {
             isLoading={conversationsQuery.isLoading}
             isError={conversationsQuery.isError}
             onRetry={() => void conversationsQuery.refetch()}
+            businessCountry={
+              (selectedTenant?.countryCode ??
+                DEFAULT_PHONE_COUNTRY) as CountryCode
+            }
           />
           <ConversationThread
             empty={!conversationId}

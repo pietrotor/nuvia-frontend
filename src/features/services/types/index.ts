@@ -1,5 +1,28 @@
 import type { IMoney } from '@/types'
 
+export enum BookingQuestionKindEnum {
+  TEXT = 'text',
+  YES_NO = 'yes_no'
+}
+
+export interface IServiceBookingQuestion {
+  id: string
+  prompt: string
+  kind: BookingQuestionKindEnum
+  isRequired: boolean
+  sortOrder: number
+  isActive: boolean
+}
+
+export interface IServiceBookingQuestionInput {
+  id?: string
+  prompt: string
+  kind: BookingQuestionKindEnum
+  isRequired: boolean
+  sortOrder: number
+  isActive?: boolean
+}
+
 export interface IService {
   id: string
   name: string
@@ -12,6 +35,7 @@ export interface IService {
   depositPercent: number | null
   depositQrId: string | null
   professionalIds: string[]
+  bookingQuestions: IServiceBookingQuestion[]
   clientChoosesProfessional: boolean
   isActive: boolean
 }
@@ -27,10 +51,20 @@ export interface ICreateServicePayload {
   depositPercent?: number | null
   clientChoosesProfessional?: boolean
   professionalIds: string[]
+  bookingQuestions?: IServiceBookingQuestionInput[]
   isActive?: boolean
 }
 
 export type TUpdateServicePayload = Partial<ICreateServicePayload>
+
+export interface IServiceBookingQuestionFormValues {
+  /** Present when editing an existing question. */
+  id?: string
+  prompt: string
+  kind: BookingQuestionKindEnum
+  isRequired: boolean
+  isActive: boolean
+}
 
 export interface IServiceFormValues {
   name: string
@@ -44,5 +78,6 @@ export interface IServiceFormValues {
   depositPercent: string
   clientChoosesProfessional: boolean
   professionalIds: string[]
+  bookingQuestions: IServiceBookingQuestionFormValues[]
   isActive: boolean
 }

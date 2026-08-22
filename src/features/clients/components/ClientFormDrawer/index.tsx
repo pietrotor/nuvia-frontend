@@ -1,16 +1,21 @@
 import {
   Alert,
   Button,
-  Drawer,
   Input,
   Label,
   Textarea
 } from 'design-system-eduno'
 import { Controller } from 'react-hook-form'
 
-import { DetailSection } from '@/components/DetailSection'
+import { DetailSection, DrawerLayerId, StackedDrawer } from '@/components'
+import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
-import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
+import {
+  MESSAGE_VALIDATION_ERRORS,
+  PATTERNS,
+  validateRequiredPhoneE164
+} from '@/utils/validations'
 
 import { CLIENTS_COPY } from '../../constants'
 import { useClientForm } from '../../hooks/useClientForm'
@@ -35,9 +40,11 @@ export const ClientFormDrawer = ({
     hasClientLoadError,
     retryClient
   } = useClientForm({ clientId, onSaved: overlay.close })
+  const { countryCode, isReady } = useBusinessCountry()
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.ClientForm}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title={isEditing ? CLIENTS_COPY.editTitle : CLIENTS_COPY.createTitle}
@@ -77,6 +84,7 @@ export const ClientFormDrawer = ({
         </Alert>
       ) : (
         <form
+          noValidate
           onSubmit={event => {
             event.preventDefault()
             void submit()
@@ -93,29 +101,21 @@ export const ClientFormDrawer = ({
                 required: MESSAGE_VALIDATION_ERRORS.required,
                 minLength: {
                   value: 2,
-                  message: MESSAGE_VALIDATION_ERRORS.required
+                  message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
                 }
               }}
               render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="client-name">{CLIENTS_COPY.fields.name}</Label>
-                  <Input
-                    id="client-name"
-                    {...field}
-                    disabled={isPending || isLoadingClient}
-                    autoComplete="name"
-                    aria-invalid={Boolean(fieldState.error)}
-                    aria-describedby={
-                      fieldState.error ? 'client-name-error' : undefined
-                    }
-                    placeholder={CLIENTS_COPY.placeholders.name}
-                  />
-                  {fieldState.error?.message ? (
-                    <p id="client-name-error" className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
+                <Input
+                  id="client-name"
+                  label={CLIENTS_COPY.fields.name}
+                  {...field}
+                  disabled={isPending || isLoadingClient}
+                  autoComplete="name"
+                  aria-invalid={Boolean(fieldState.error)}
+                  placeholder={CLIENTS_COPY.placeholders.name}
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
+                />
               )}
             />
 
@@ -124,34 +124,26 @@ export const ClientFormDrawer = ({
               name="phoneE164"
               rules={{
                 required: MESSAGE_VALIDATION_ERRORS.required,
-                pattern: {
-                  value: PATTERNS.phoneE164,
-                  message: MESSAGE_VALIDATION_ERRORS.invalidPhone
-                }
+                validate: validateRequiredPhoneE164
               }}
-              render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="client-phone">{CLIENTS_COPY.fields.phone}</Label>
-                  <Input
+              render={({ field, fieldState }) => {
+                const isPhoneBlocked = !isReady && !field.value
+
+                return (
+                  <PhoneE164Field
                     id="client-phone"
-                    type="tel"
-                    inputMode="tel"
-                    {...field}
-                    disabled={isPending || isLoadingClient}
-                    autoComplete="tel"
-                    aria-invalid={Boolean(fieldState.error)}
-                    aria-describedby={
-                      fieldState.error ? 'client-phone-error' : undefined
-                    }
-                    placeholder={CLIENTS_COPY.placeholders.phone}
+                    label={CLIENTS_COPY.fields.phone}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    defaultCountry={countryCode}
+                    disabled={isPending || isLoadingClient || isPhoneBlocked}
+                    countrySelectorDisabled={isPhoneBlocked}
+                    required
+                    error={fieldState.error?.message}
                   />
-                  {fieldState.error?.message ? (
-                    <p id="client-phone-error" className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
-              )}
+                )
+              }}
             />
 
             <Controller
@@ -164,26 +156,18 @@ export const ClientFormDrawer = ({
                 }
               }}
               render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="client-email">{CLIENTS_COPY.fields.email}</Label>
-                  <Input
-                    id="client-email"
-                    type="email"
-                    {...field}
-                    disabled={isPending || isLoadingClient}
-                    autoComplete="email"
-                    aria-invalid={Boolean(fieldState.error)}
-                    aria-describedby={
-                      fieldState.error ? 'client-email-error' : undefined
-                    }
-                    placeholder={CLIENTS_COPY.placeholders.email}
-                  />
-                  {fieldState.error?.message ? (
-                    <p id="client-email-error" className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
+                <Input
+                  id="client-email"
+                  label={CLIENTS_COPY.fields.email}
+                  type="email"
+                  {...field}
+                  disabled={isPending || isLoadingClient}
+                  autoComplete="email"
+                  aria-invalid={Boolean(fieldState.error)}
+                  placeholder={CLIENTS_COPY.placeholders.email}
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
+                />
               )}
             />
 
@@ -285,6 +269,6 @@ export const ClientFormDrawer = ({
         </DetailSection>
         </form>
       )}
-    </Drawer>
+    </StackedDrawer>
   )
 }

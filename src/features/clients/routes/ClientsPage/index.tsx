@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { ResourceListPage } from '@/components/ResourceListPage'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { usePagination } from '@/hooks/usePagination'
 
 import { ClientFormDrawer } from '../../components/ClientFormDrawer'
@@ -10,6 +11,7 @@ import { useClients } from '../../services'
 import type { IClient } from '../../types'
 
 export const ClientsPage = () => {
+  const { countryCode } = useBusinessCountry()
   const { values, filters } = usePagination()
   const clientsQuery = useClients({
     params: {
@@ -30,7 +32,7 @@ export const ClientsPage = () => {
   )
   const closeDrawer = useCallback(() => setDrawerClientId(undefined), [])
 
-  const columns = useClientColumns({ onEdit: openEdit })
+  const columns = useClientColumns({ onEdit: openEdit, businessCountry: countryCode })
 
   const configuration = {
     searchLabel: CLIENTS_COPY.searchLabel,

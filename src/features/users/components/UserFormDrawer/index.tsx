@@ -1,13 +1,14 @@
 import {
   Button,
-  Drawer,
   Input,
-  Label,
   Selector
 } from 'design-system-eduno'
 import { Controller } from 'react-hook-form'
 
+import { DrawerLayerId, StackedDrawer } from '@/components'
+import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
 import { USER_ROLE_OPTIONS, USERS_COPY } from '../../constants'
@@ -21,13 +22,42 @@ interface IUserFormDrawerProps {
 
 export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
   const overlay = useAnimatedOverlay({ onClose })
-  const { createForm, roleForm, submit, isPending, isEditing } = useUserForm({
-    user,
-    onSaved: overlay.close
-  })
+  const { createForm, editForm, roleForm, submit, isPending, isEditing } =
+    useUserForm({
+      user,
+      onSaved: overlay.close
+    })
+  const { countryCode, isReady } = useBusinessCountry()
+
+  const renderPhoneField = (
+    control: typeof createForm.control,
+    id: string
+  ) => (
+    <Controller
+      control={control}
+      name="phone"
+      render={({ field }) => {
+        const isPhoneBlocked = !isReady && !field.value
+
+        return (
+          <PhoneE164Field
+            id={id}
+            label={USERS_COPY.fields.phone}
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            defaultCountry={countryCode}
+            disabled={isPending || isPhoneBlocked}
+            countrySelectorDisabled={isPhoneBlocked}
+          />
+        )
+      }}
+    />
+  )
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.UserForm}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title={isEditing ? USERS_COPY.editTitle : USERS_COPY.createTitle}
@@ -47,6 +77,7 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
       }
     >
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           void submit()
@@ -54,22 +85,26 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
         className="flex flex-col gap-5"
       >
         {isEditing ? (
-          <Controller
-            control={roleForm.control}
-            name="role"
-            rules={{ required: MESSAGE_VALIDATION_ERRORS.required }}
-            render={({ field, fieldState }) => (
-              <Selector
-                label={USERS_COPY.fields.role}
-                options={USER_ROLE_OPTIONS}
-                value={field.value}
-                onValueChange={field.onChange}
-                disabled={isPending}
-                hasError={Boolean(fieldState.error)}
-                error={fieldState.error?.message}
-              />
-            )}
-          />
+          <>
+            {renderPhoneField(editForm.control, 'user-edit-phone')}
+
+            <Controller
+              control={roleForm.control}
+              name="role"
+              rules={{ required: MESSAGE_VALIDATION_ERRORS.required }}
+              render={({ field, fieldState }) => (
+                <Selector
+                  label={USERS_COPY.fields.role}
+                  options={USER_ROLE_OPTIONS}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isPending}
+                  hasError={Boolean(fieldState.error)}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+          </>
         ) : (
           <>
             <Controller
@@ -79,24 +114,19 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
                 required: MESSAGE_VALIDATION_ERRORS.required,
                 minLength: {
                   value: 2,
-                  message: MESSAGE_VALIDATION_ERRORS.required
+                  message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
                 }
               }}
               render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="user-name">{USERS_COPY.fields.name}</Label>
-                  <Input
-                    id="user-name"
-                    {...field}
-                    disabled={isPending}
-                    placeholder="Ana Quiroga"
-                  />
-                  {fieldState.error?.message ? (
-                    <p className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
+                <Input
+                  id="user-name"
+                  label={USERS_COPY.fields.name}
+                  {...field}
+                  disabled={isPending}
+                  placeholder="Ana Quiroga"
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
+                />
               )}
             />
 
@@ -111,21 +141,16 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
                 }
               }}
               render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="user-email">{USERS_COPY.fields.email}</Label>
-                  <Input
-                    id="user-email"
-                    type="email"
-                    {...field}
-                    disabled={isPending}
-                    placeholder="ana@centro.bo"
-                  />
-                  {fieldState.error?.message ? (
-                    <p className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
+                <Input
+                  id="user-email"
+                  label={USERS_COPY.fields.email}
+                  type="email"
+                  {...field}
+                  disabled={isPending}
+                  placeholder="ana@centro.bo"
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
+                />
               )}
             />
 
@@ -136,56 +161,28 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
                 required: MESSAGE_VALIDATION_ERRORS.required,
                 minLength: {
                   value: 8,
-                  message: MESSAGE_VALIDATION_ERRORS.required
+                  message: MESSAGE_VALIDATION_ERRORS.invalidPassword
+                },
+                pattern: {
+                  value: PATTERNS.password,
+                  message: MESSAGE_VALIDATION_ERRORS.invalidPassword
                 }
               }}
               render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="user-password">
-                    {USERS_COPY.fields.password}
-                  </Label>
-                  <Input
-                    id="user-password"
-                    type="password"
-                    {...field}
-                    disabled={isPending}
-                    autoComplete="new-password"
-                  />
-                  {fieldState.error?.message ? (
-                    <p className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
+                <Input
+                  id="user-password"
+                  label={USERS_COPY.fields.password}
+                  type="password"
+                  {...field}
+                  disabled={isPending}
+                  autoComplete="new-password"
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
+                />
               )}
             />
 
-            <Controller
-              control={createForm.control}
-              name="phone"
-              rules={{
-                pattern: {
-                  value: /^$|^\+?[0-9]{8,15}$/,
-                  message: MESSAGE_VALIDATION_ERRORS.invalidPhone
-                }
-              }}
-              render={({ field, fieldState }) => (
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="user-phone">{USERS_COPY.fields.phone}</Label>
-                  <Input
-                    id="user-phone"
-                    {...field}
-                    disabled={isPending}
-                    placeholder="+59171234567"
-                  />
-                  {fieldState.error?.message ? (
-                    <p className="text-sm text-destructive">
-                      {fieldState.error.message}
-                    </p>
-                  ) : null}
-                </div>
-              )}
-            />
+            {renderPhoneField(createForm.control, 'user-create-phone')}
 
             <Controller
               control={createForm.control}
@@ -206,6 +203,6 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
           </>
         )}
       </form>
-    </Drawer>
+    </StackedDrawer>
   )
 }

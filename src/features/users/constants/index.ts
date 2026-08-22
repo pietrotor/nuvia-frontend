@@ -42,6 +42,7 @@ export const USERS_COPY = {
     status: 'Estado',
     actions: 'Acciones'
   },
+  actionsMenu: 'Acciones del usuario',
   noPhone: '—',
   fields: {
     name: 'Nombre',

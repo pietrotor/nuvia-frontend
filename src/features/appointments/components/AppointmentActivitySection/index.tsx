@@ -4,7 +4,11 @@ import { DateTime } from 'luxon'
 import { DetailSection } from '@/components/DetailSection'
 import { cn } from '@/utils/cn'
 
-import { APPOINTMENT_HISTORY_COPY, APPOINTMENT_STATUS_META } from '../../constants'
+import {
+  APPOINTMENT_HISTORY_COPY,
+  APPOINTMENT_STATUS_META,
+  appointmentStatusLabel
+} from '../../constants'
 import type { IAppointment } from '../../types'
 import { splitAppointmentHistory } from '../../utils/splitAppointmentHistory'
 import { AppointmentActivitySectionSkeleton } from './Skeleton'
@@ -71,7 +75,7 @@ const AppointmentRow = ({
           status.badge
         )}
       >
-        {status.label}
+        {appointmentStatusLabel(appointment)}
       </span>
     </>
   )

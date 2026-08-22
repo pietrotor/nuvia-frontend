@@ -12,6 +12,7 @@ import { DetailHeader } from '@/components/DetailHeader'
 import { routerManager } from '@/routes'
 import { AppRoutesEnum } from '@/utils/constants/routes'
 
+import { BranchNotificationsSection } from '../../components/BranchNotificationsSection'
 import { BranchDataSection } from '../../components/BranchDataSection'
 import { BranchHoursSection } from '../../components/BranchHoursSection'
 import { BranchServicesSection } from '../../components/BranchServicesSection'
@@ -60,6 +61,9 @@ export const BranchDetailPage = () => {
             <TabsTrigger value="services">
               {BRANCHES_COPY.tabs.services}
             </TabsTrigger>
+            <TabsTrigger value="notifications">
+              {BRANCHES_COPY.tabs.notifications}
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="data">
@@ -76,6 +80,10 @@ export const BranchDetailPage = () => {
 
           <TabsContent value="services">
             <BranchServicesSection branchId={branchId} />
+          </TabsContent>
+
+          <TabsContent value="notifications">
+            <BranchNotificationsSection branchId={branchId} />
           </TabsContent>
         </Tabs>
       )}

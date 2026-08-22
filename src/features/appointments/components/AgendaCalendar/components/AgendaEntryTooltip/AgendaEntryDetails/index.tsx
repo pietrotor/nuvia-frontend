@@ -3,7 +3,11 @@ import type { ReactNode } from 'react'
 import { cn } from '@/utils/cn'
 import { formatMoney } from '@/utils/formatMoney'
 
-import { AGENDA_COPY, APPOINTMENT_STATUS_META } from '../../../../../constants'
+import {
+  AGENDA_COPY,
+  APPOINTMENT_STATUS_META,
+  appointmentStatusLabel
+} from '../../../../../constants'
 import {
   AGENDA_ENTRY_COPY,
   AGENDA_ENTRY_TOOLTIP_COPY
@@ -77,7 +81,7 @@ export const AgendaEntryDetails = ({ event }: IAgendaEntryDetailsProps) => {
     <div className="flex flex-col gap-2.5">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-sm font-semibold text-foreground">
-          {appointment.client.name}
+          {appointment.client.name ?? AGENDA_COPY.unnamedClient}
         </p>
         <span
           className={cn(
@@ -85,7 +89,7 @@ export const AgendaEntryDetails = ({ event }: IAgendaEntryDetailsProps) => {
             status.badge
           )}
         >
-          {status.label}
+          {appointmentStatusLabel(appointment)}
         </span>
       </div>
 

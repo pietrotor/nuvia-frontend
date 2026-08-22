@@ -23,6 +23,10 @@ const appointment = (
   startsAt: '2026-08-10T15:00:00.000Z',
   endsAt: '2026-08-10T16:00:00.000Z',
   status: AppointmentStatusEnum.CONFIRMED,
+  depositAmount: null,
+  hasDepositReceipt: false,
+  depositReceiptReceivedAt: null,
+  depositVerifiedAt: null,
   client: { id: 'c1', name: 'Cliente', phoneE164: '+59170000000' },
   professional: { id: 'pro-1', name: 'Ana' },
   service: {

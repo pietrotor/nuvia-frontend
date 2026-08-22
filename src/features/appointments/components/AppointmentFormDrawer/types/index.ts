@@ -18,7 +18,7 @@ export interface IAppointmentFormDrawerProps {
 }
 
 export interface ILockedSlotSummaryProps {
-  professionalName: string
+  professional?: IProfessional
   /** Day on screen, used while the selection carries no hour yet. */
   date: Date
   startsAt: string | null

@@ -5,4 +5,6 @@ export interface IClientComboboxProps {
   value: IClient | null
   onChange: (client: IClient) => void
   disabled?: boolean
+  error?: string
+  hasError?: boolean
 }

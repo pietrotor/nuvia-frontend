@@ -1,4 +1,4 @@
-import { Badge, Input } from 'design-system-eduno'
+import { Badge, Input, Selector } from 'design-system-eduno'
 import { Controller, useForm } from 'react-hook-form'
 
 import { useNotifications } from '@/hooks/useNotifications'
@@ -8,6 +8,7 @@ import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 import {
   BUSINESS_CATEGORY_LABELS,
   BUSINESS_CONFIG_COPY,
+  COUNTRY_CODE_OPTIONS,
   CURRENCY_OPTIONS
 } from '../../constants'
 import { useUpdateBusinessConfig } from '../../services'
@@ -27,6 +28,7 @@ const { fields, sections } = BUSINESS_CONFIG_COPY
 const toFormValues = (config: IBusinessConfig): IBusinessFormValues => ({
   logoUrl: config.logoUrl ?? '',
   currency: config.currency.code,
+  countryCode: config.countryCode,
   slug: config.slug
 })
 
@@ -44,7 +46,8 @@ export const BusinessSection = ({ config }: ISettingsSectionProps) => {
       await updateMutation.mutateAsync({
         slug: values.slug.trim(),
         logoUrl: values.logoUrl.trim() || null,
-        currency: values.currency
+        currency: values.currency,
+        countryCode: values.countryCode
       })
       form.reset(values)
       addSuccessNotification(BUSINESS_CONFIG_COPY.saved)
@@ -83,7 +86,6 @@ export const BusinessSection = ({ config }: ISettingsSectionProps) => {
             htmlFor="config-slug"
             label={fields.slug.label}
             hint={fields.slug.hint}
-            error={fieldState.error?.message}
           >
             <Input
               id="config-slug"
@@ -91,6 +93,8 @@ export const BusinessSection = ({ config }: ISettingsSectionProps) => {
               disabled={isPending}
               placeholder={fields.slug.placeholder}
               className="sm:max-w-xs"
+              error={fieldState.error?.message}
+              hasError={Boolean(fieldState.error)}
             />
           </SettingsField>
         )}
@@ -110,7 +114,6 @@ export const BusinessSection = ({ config }: ISettingsSectionProps) => {
             htmlFor="config-logo-url"
             label={fields.logoUrl.label}
             hint={fields.logoUrl.hint}
-            error={fieldState.error?.message}
           >
             <Input
               id="config-logo-url"
@@ -119,6 +122,31 @@ export const BusinessSection = ({ config }: ISettingsSectionProps) => {
               {...field}
               disabled={isPending}
               placeholder={fields.logoUrl.placeholder}
+              error={fieldState.error?.message}
+              hasError={Boolean(fieldState.error)}
+            />
+          </SettingsField>
+        )}
+      />
+
+      <Controller
+        control={form.control}
+        name="countryCode"
+        rules={{ required: MESSAGE_VALIDATION_ERRORS.required }}
+        render={({ field, fieldState }) => (
+          <SettingsField
+            htmlFor="config-country-code"
+            label={fields.countryCode.label}
+            hint={fields.countryCode.hint}
+          >
+            <Selector
+              id="config-country-code"
+              options={COUNTRY_CODE_OPTIONS}
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isPending}
+              hasError={Boolean(fieldState.error)}
+              error={fieldState.error?.message}
             />
           </SettingsField>
         )}

@@ -34,6 +34,11 @@ Sirve para servicios, profesionales, sucursales, clientes y usuarios. Usá `Page
 ### 2. Drawer de formulario
 
 - Un solo tamaño: `size="sm"` del `Drawer` del design system.
+- **En mobile el `Drawer` no entra del costado: sube desde abajo**, con la barra de agarre
+  arriba, y se cierra empujándolo hacia abajo desde esa zona (barra + encabezado). Lo maneja el
+  design system (`useIsCompactViewport` + `useDragToDismiss`), así que `side` y `size` solo
+  describen el panel lateral de pantallas anchas. Cualquier `Sheet` propio que se abra en el
+  celular sigue la misma regla: `side="bottom"`, `SheetGrabber` y gesto (ver `AgendaFilters`).
 - Campos en orden de importancia (lo que la usuaria decide primero, primero).
 - Footer fijo: primario a la derecha ("Guardar"), "Volver" al lado. Todo deshabilitado mientras
   `isPending`.
@@ -102,8 +107,9 @@ Reglas propias:
 | Pieza | Dónde | Regla |
 |---|---|---|
 | `StatusBadge` | `src/components/StatusBadge` | Único para activo / inactivo. Texto siempre visible. |
-| Tarjeta de catálogo | `features/professionals/components/ProfessionalCard` | Cuando la fila es una persona: retrato circular centrado como foco sobre un halo suave del color de identidad, nombre y servicios centrados, datos operativos alineados y pie de acciones. Una superficie (`shadow-surface`, sin borde), acciones `ghost`. |
-| `WeekStrip` | `src/components/WeekStrip` | La semana de un vistazo. Peso y color, un solo acento (hoy); nunca siete casilleros pintados. |
+| Lista de equipo | `features/professionals/components/ProfessionalRow` | Las personas viven en una sola superficie: avatar con tint de identidad, nombre y servicios a la izquierda; hoy (turno + citas del día en una celda) y días que atiende en columnas compartidas; acciones `ghost` visibles. La columna de sucursal existe solo en el alcance "todas". Cada label dice qué contesta la columna, no su abreviatura. En mobile la fila se apila, no se convierte en otra tarjeta. |
+| `WeekStrip` | `src/components/WeekStrip` | La semana de un vistazo. Peso y color, un solo acento (hoy); cada día abre el mismo tooltip panel con sus horarios (una sucursal → solo el rango; varias → una línea por sucursal) más el texto accesible, sin siete casilleros pintados. |
+| `BranchIcon` / `BranchTag` / `BranchSelector` | `src/components/` | Sucursal = un solo glifo (el del sidebar). `BranchTag` para "dónde atiende" con `+N`, nunca badge de estado: `variant="meta"` al lado de un nombre (con icono), `variant="value"` cuando contesta una columna ya etiquetada. `BranchSelector` para elegir sucursal, con el icono en el trigger y en cada opción; ningún `Selector` de sucursales se arma a mano. |
 | `ProfessionalAvatar` + `getAvatarTint` | `features/professionals/components/ProfessionalAvatar` | Avatar de una persona con su tint de identidad (paleta fija de seis). Identidad, no estado; inactivo → neutro. Único lugar con hue fuera de `primary` y la escala semántica. |
 | `DetailHeader` / `DetailSection` | `src/components/` | Encabezado y agrupador de fichas y detalles. `PageHeader` queda para listados y config. |
 | `WeeklySchedule` | `src/components/WeeklySchedule` | Semana día por día para leer. `formatWeeklyHours` es para celdas de tabla. |

@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { IProfessional } from '@/features/professionals'
@@ -9,26 +8,33 @@ import type {
   IAgendaBlockedMove,
   IAgendaMove
 } from '../../components/AgendaCalendar/types'
-import {
-  APPOINTMENT_ACTION_META,
-  MOVE_BLOCKED_MESSAGE
-} from '../../constants'
-import {
-  AppointmentActionEnum,
-  type IAppointment,
-  type IAppointmentProfessional
-} from '../../types'
+import { MOVE_BLOCKED_MESSAGE } from '../../constants'
+import type { IAppointment, IAppointmentProfessional } from '../../types'
 import { applyPendingMove } from '../../utils/applyPendingMove'
 import {
+  droppedDurationMinutes,
   minutesBetweenDates,
-  snapDurationMinutes
+  minutesBetweenIso
 } from '../../utils/appointmentDuration'
+import {
+  toAppointmentMoveSummary,
+  type IAppointmentMoveSummary
+} from '../../utils/toAppointmentMoveSummary'
 import { useAppointmentActions } from '../useAppointmentActions'
 
 interface IUseAppointmentMoveInput {
   timeZone: string
   professionals: IProfessional[]
 }
+
+/** Null while the appointment stays with the same person: only a handover is announced. */
+const handoverOf = (
+  move: IAgendaMove,
+  professionals: IProfessional[]
+): IAppointmentProfessional | undefined =>
+  move.professionalId === move.appointment.professional.id
+    ? undefined
+    : professionals.find(({ id }) => id === move.professionalId)
 
 export interface IUseAppointmentMoveResult {
   /** Hand this to the calendar: it records the drop without committing it. */
@@ -37,8 +43,8 @@ export interface IUseAppointmentMoveResult {
   reject: (blocked: IAgendaBlockedMove) => void
   /** Draws the pending move on the grid while the server is being asked. */
   preview: (appointments: IAppointment[]) => IAppointment[]
-  /** The question to confirm, or null when nothing was dropped. */
-  question: string | null
+  /** What the drop changed, and null when there is nothing to confirm. */
+  summary: IAppointmentMoveSummary | null
   confirm: () => void
   dismiss: () => void
   isPending: boolean
@@ -79,44 +85,48 @@ export const useAppointmentMove = ({
   const { reschedule, isPending, depositAtRisk, clearDepositWarning } =
     useAppointmentActions({ onDone: clearMove, onFailed: clearMove })
 
-  // Null while the appointment stays with the same person: only a handover is announced.
-  const handover: IAppointmentProfessional | undefined = useMemo(() => {
-    if (!move || move.professionalId === move.appointment.professional.id) {
-      return undefined
-    }
+  const handover = useMemo(
+    () => (move ? handoverOf(move, professionals) : undefined),
+    [move, professionals]
+  )
 
-    return professionals.find(({ id }) => id === move.professionalId)
-  }, [move, professionals])
+  /**
+   * A drop that changed nothing is how somebody undoes a drag they thought better of: the
+   * card goes back where it was and no question is asked.
+   */
+  const start = useCallback(
+    (next: IAgendaMove) => {
+      const summary = toAppointmentMoveSummary({
+        move: next,
+        timeZone,
+        professional: handoverOf(next, professionals)
+      })
 
+      if (summary) setMove(next)
+    },
+    [timeZone, professionals]
+  )
+
+  const summary = useMemo(
+    () =>
+      move
+        ? toAppointmentMoveSummary({ move, timeZone, professional: handover })
+        : null,
+    [move, timeZone, handover]
+  )
+
+  /* Tied to the summary and not to the drop: a change nobody is being asked about must not
+   * stay drawn on the grid either. */
   const preview = useCallback(
     (appointments: IAppointment[]) =>
       applyPendingMove({
         appointments,
-        move,
+        move: summary ? move : null,
         timeZone,
         professional: handover
       }),
-    [move, timeZone, handover]
+    [move, summary, timeZone, handover]
   )
-
-  const question = useMemo(() => {
-    if (!move) return null
-
-    const from = DateTime.fromISO(move.appointment.startsAt, {
-      zone: timeZone
-    }).setLocale('es')
-    const to = DateTime.fromJSDate(move.start).setLocale('es')
-
-    return APPOINTMENT_ACTION_META[AppointmentActionEnum.RESCHEDULE].question({
-      clientName: move.appointment.client.name,
-      time: from.toFormat('HH:mm'),
-      target: {
-        day: to.toFormat("cccc d 'de' LLLL"),
-        time: to.toFormat('HH:mm'),
-        professionalName: handover?.name
-      }
-    })
-  }, [move, timeZone, handover])
 
   const confirm = useCallback(() => {
     if (!move) return
@@ -127,17 +137,21 @@ export const useAppointmentMove = ({
       professionalId: handover?.id,
       // Always send the span of the bar on screen: a drag-move keeps a custom length,
       // and a resize updates it. Omitting would let a catalog change rewrite old spans.
-      durationMinutes: snapDurationMinutes(
-        minutesBetweenDates(move.start, move.end)
-      )
+      durationMinutes: droppedDurationMinutes({
+        draggedMinutes: minutesBetweenDates(move.start, move.end),
+        currentMinutes: minutesBetweenIso(
+          move.appointment.startsAt,
+          move.appointment.endsAt
+        )
+      })
     })
   }, [move, timeZone, handover, reschedule])
 
   return {
-    start: setMove,
+    start,
     reject,
     preview,
-    question,
+    summary,
     confirm,
     dismiss: clearMove,
     isPending,

@@ -2,13 +2,14 @@ import { Button, Check } from 'design-system-eduno'
 import { useState } from 'react'
 
 import { DetailSection } from '@/components/DetailSection'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
 import {
   AppointmentActivitySection,
   AppointmentHistorySummary
 } from '@/features/appointments/components'
 import { splitAppointmentHistory } from '@/features/appointments/utils/splitAppointmentHistory'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { phoneCallLink } from '@/utils/contactLinks'
-import { formatPhoneDisplay } from '@/utils/formatPhoneDisplay'
 
 import { CLIENTS_COPY } from '../../../../constants'
 import type { IClientSummarySectionProps } from './types'
@@ -22,12 +23,14 @@ export const ClientSummarySection = ({
   isLoading,
   onSelectAppointment
 }: IClientSummarySectionProps) => {
+  const { countryCode } = useBusinessCountry()
   const [hasCopiedPhone, setHasCopiedPhone] = useState(false)
   const { upcoming } = splitAppointmentHistory(appointments, timeZone)
   const hasClosedHistory =
     counts.attended + counts.noShow + counts.cancelled > 0
 
   const copyPhone = async () => {
+    if (!client.phoneE164) return
     try {
       await navigator.clipboard.writeText(client.phoneE164)
       setHasCopiedPhone(true)
@@ -42,9 +45,11 @@ export const ClientSummarySection = ({
       <div className="flex flex-col gap-8">
         <DetailSection title={CLIENTS_COPY.detail.contact}>
           <div className="flex flex-col gap-2.5">
-            <p className="text-base font-medium tabular-nums text-foreground">
-              {formatPhoneDisplay(client.phoneE164)}
-            </p>
+            <PhoneDisplay
+              phoneE164={client.phoneE164}
+              businessCountry={countryCode}
+              className="text-base font-medium text-foreground"
+            />
             {client.email ? (
               <a
                 href={`mailto:${client.email}`}
@@ -54,21 +59,29 @@ export const ClientSummarySection = ({
               </a>
             ) : null}
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="outline" asChild>
-                <a href={phoneCallLink(client.phoneE164)}>
-                  {CLIENTS_COPY.detail.call}
-                </a>
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => void copyPhone()}>
-                {hasCopiedPhone ? (
-                  <>
-                    <Check className="size-4" />
-                    {CLIENTS_COPY.detail.copiedPhone}
-                  </>
-                ) : (
-                  CLIENTS_COPY.detail.copyPhone
-                )}
-              </Button>
+              {client.phoneE164 ? (
+                <>
+                  <Button size="sm" variant="outline" asChild>
+                    <a href={phoneCallLink(client.phoneE164)}>
+                      {CLIENTS_COPY.detail.call}
+                    </a>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => void copyPhone()}
+                  >
+                    {hasCopiedPhone ? (
+                      <>
+                        <Check className="size-4" />
+                        {CLIENTS_COPY.detail.copiedPhone}
+                      </>
+                    ) : (
+                      CLIENTS_COPY.detail.copyPhone
+                    )}
+                  </Button>
+                </>
+              ) : null}
             </div>
           </div>
         </DetailSection>

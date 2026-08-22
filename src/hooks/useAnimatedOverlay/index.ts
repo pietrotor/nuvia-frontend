@@ -38,6 +38,14 @@ export const useAnimatedOverlay = ({
     []
   )
 
+  /**
+   * The exit window ends when the caller has actually dropped the payload, never on the
+   * timer: callers that keep it in the URL go through react-router, which defers the
+   * update in a transition. Ending it earlier lets React paint an in-between frame where
+   * the payload is still there and the overlay flashes back open before unmounting.
+   */
+  if (isClosing && !isOpen) setIsClosing(false)
+
   const scheduleClose = useCallback((onClosed: () => void) => {
     setIsClosing(true)
 
@@ -45,7 +53,6 @@ export const useAnimatedOverlay = ({
 
     closeTimerRef.current = setTimeout(() => {
       closeTimerRef.current = null
-      setIsClosing(false)
       onClosed()
     }, OVERLAY_CLOSE_ANIMATION_MS)
   }, [])

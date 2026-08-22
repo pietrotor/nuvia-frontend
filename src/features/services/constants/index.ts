@@ -25,13 +25,15 @@ export const SERVICES_COPY = {
     duration: 'Duración',
     price: 'Precio',
     deposit: 'Seña',
-    team: 'Equipo',
+    team: 'Profesionales',
     status: 'Estado',
     actions: 'Acciones'
   },
+  actionsMenu: 'Acciones del servicio',
   noDeposit: 'Sin seña',
-  depositAmount: (formatted: string) => `Seña ${formatted}`,
-  depositPercent: (percent: number) => `Seña ${percent}%`,
+  /** Bare figures: the column header already says these are deposits. */
+  depositAmount: (formatted: string) => formatted,
+  depositPercent: (percent: number) => `${percent}%`,
   fields: {
     name: 'Nombre',
     description: 'Descripción',
@@ -51,6 +53,17 @@ export const SERVICES_COPY = {
     depositModePercent: 'Porcentaje',
     clientChooses: 'La clienta elige profesional',
     professionals: 'Quién lo hace',
+    bookingQuestions: 'Preguntas al reservar',
+    bookingQuestionsHint:
+      'Opcional. Lo que hay que preguntar antes de agendar (zona, alergias conocidas, etc.). No es historial clínico.',
+    questionPrompt: 'Pregunta',
+    questionKind: 'Tipo',
+    questionKindText: 'Texto',
+    questionKindYesNo: 'Sí / No',
+    questionRequired: 'Obligatoria',
+    questionActive: 'Activa',
+    addQuestion: 'Agregar pregunta',
+    removeQuestion: 'Quitar',
     isActive: 'Activo'
   }
 }

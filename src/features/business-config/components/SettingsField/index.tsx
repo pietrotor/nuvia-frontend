@@ -1,4 +1,4 @@
-import { Label } from 'design-system-eduno'
+import { ErrorField, Label } from 'design-system-eduno'
 
 import type { ISettingsFieldProps } from './types'
 
@@ -33,6 +33,6 @@ export const SettingsField = ({
 
     {children}
 
-    {error ? <p className="text-sm text-destructive">{error}</p> : null}
+    <ErrorField error={error} />
   </div>
 )

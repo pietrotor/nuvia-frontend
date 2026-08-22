@@ -5,6 +5,7 @@ import {
   AgendaViewEnum,
   AppointmentActionEnum,
   AppointmentStatusEnum,
+  SlotConflictEnum,
   type TAgendaStatusFilter
 } from '../types'
 
@@ -98,6 +99,7 @@ export const APPOINTMENT_STATUS_META: Record<
  */
 export const AGENDA_QUERY_KEYS = [
   ['appointments'],
+  ['appointment'],
   ['schedule-blocks'],
   ['client-appointments'],
   ['professional-appointments']
@@ -144,6 +146,17 @@ export const OCCUPIED_STATUSES: AppointmentStatusEnum[] = [
   AppointmentStatusEnum.ATTENDED
 ]
 
+/**
+ * Statuses that still defend the hour: the API refuses a second booking that overlaps one
+ * of these. Narrower than `OCCUPIED_STATUSES` on purpose — an attended or no-show
+ * appointment counts towards how full a day was, but it no longer holds the slot, so a
+ * walk-in can take the hour a plantón left free.
+ */
+export const SLOT_HOLDING_STATUSES: AppointmentStatusEnum[] = [
+  AppointmentStatusEnum.PENDING_DEPOSIT,
+  AppointmentStatusEnum.CONFIRMED
+]
+
 export const AGENDA_STATUS_FILTER_LABELS: Record<TAgendaStatusFilter, string> = {
   [AgendaStatusFilterEnum.ACTIVE]: 'Solo activas',
   [AgendaStatusFilterEnum.ALL]: 'Todas, con canceladas',
@@ -162,17 +175,33 @@ export const AGENDA_STATUS_FILTER_ORDER: TAgendaStatusFilter[] = [
   ...APPOINTMENT_STATUS_ORDER
 ]
 
+/**
+ * Words of the confirmation that closes a drag on the grid. A drag can miss by one row and
+ * by one column, so the question is asked as a before and after of what actually changed —
+ * the hour, who takes it, how long it lasts — instead of one long sentence to re-read.
+ */
+export const MOVE_CONFIRM_COPY = {
+  title: '¿Mover esta cita?',
+  /** Dragging the top or bottom edge only stretches the appointment: nothing moves. */
+  durationTitle: '¿Cambiar la duración?',
+  subject: (clientName: string, serviceName: string) =>
+    `${clientName} · ${serviceName}`,
+  before: 'Ahora',
+  after: 'Pasa a',
+  when: (day: string, time: string) => `${day}, ${time}`,
+  until: (time: string) => `hasta las ${time}`,
+  handover: (from: string, to: string) => `La atiende ${to} en vez de ${from}`,
+  durationChange: (from: number, to: number) =>
+    `Dura ${to} min en vez de ${from} min`,
+  confirm: 'Mover la cita',
+  confirmDuration: 'Cambiar la duración',
+  back: 'Volver'
+}
+
 interface IConfirmationCopyInput {
   clientName: string
   /** The hour as the receptionist reads it on the grid, already in business time. */
   time: string
-  /** Where the appointment is going, for the actions that move it. */
-  target?: {
-    day: string
-    time: string
-    /** Only set when the appointment is being handed to somebody else. */
-    professionalName?: string
-  }
 }
 
 interface IAppointmentActionMeta {
@@ -198,16 +227,9 @@ export const APPOINTMENT_ACTION_META: Record<
   [AppointmentActionEnum.RESCHEDULE]: {
     label: 'Reagendar',
     variant: 'outline',
-    question: ({ clientName, time, target }) => {
-      if (!target) return `¿Mover la cita de ${clientName} de las ${time}?`
-
-      const handover = target.professionalName
-        ? ` con ${target.professionalName}`
-        : ''
-
-      return `¿Mover la cita de ${clientName} de las ${time} al ${target.day} a las ${target.time}${handover}?`
-    },
-    confirmLabel: 'Mover la cita',
+    question: ({ clientName, time }) =>
+      `¿Mover la cita de ${clientName} de las ${time}?`,
+    confirmLabel: MOVE_CONFIRM_COPY.confirm,
     asksForReason: false,
     opensPanel: true,
     successMessage: 'Movimos la cita.'
@@ -276,6 +298,10 @@ export const APPOINTMENT_FORM_COPY = {
   missingClient: 'Falta elegir la clienta',
   missingService: 'Falta elegir el servicio',
   missingSlot: 'Falta elegir el horario',
+  missingAnswers: 'Faltan respuestas del servicio',
+  bookingQuestions: 'Antes de agendar',
+  yes: 'Sí',
+  no: 'No',
   ready: (start: string, end: string, price: string) =>
     `${start} – ${end} · ${price}`,
   submit: 'Agendar',
@@ -335,14 +361,16 @@ export const AGENDA_COPY = {
   emptyAppointments:
     'Tocá un horario libre para agendar, o usá Nueva cita. Los huecos grises son horas cerradas.',
   emptyAppointmentsAction: 'Nueva cita',
-  scrollColumnsHint: (total: number) =>
-    `Deslizá para ver los ${total} profesionales`,
+  unnamedClient: 'Sin nombre',
+  bookedBy: (name: string) => `Reservó ${name}`,
+  bookingAnswers: 'Respuestas al reservar',
   /* Said while an appointment is in the air: the hatching over the columns that will not
    * take it has to be readable without being decoded. */
   dragBlockedHint: (serviceName: string) =>
     `Rayadas: no realizan ${serviceName}`,
   professionalOrder: {
     trigger: 'Ordenar',
+    close: 'Cerrar',
     title: 'Ordenar profesionales',
     description:
       'Arrastrá para definir quién aparece primero en las columnas del día. El orden se guarda en este dispositivo.',
@@ -353,10 +381,24 @@ export const AGENDA_COPY = {
   slotChoice: {
     title: '¿Qué agregamos acá?',
     appointment: 'Una cita',
-    block: 'Un bloqueo'
+    block: 'Un bloqueo',
+    /* Said when the stretch is already taken. Only booking is off: closing an hour that
+     * already has clients in it is exactly what blocking is for when the professional
+     * cannot come. So the line names what is in the way, and the way out of it. */
+    conflict: {
+      [SlotConflictEnum.APPOINTMENT]:
+        'Ya hay una cita en ese horario. Podés bloquearlo, pero no agendar otra.',
+      [SlotConflictEnum.BLOCK]:
+        'Ese horario está bloqueado. Liberalo para poder agendar.'
+    } satisfies Record<SlotConflictEnum, string>
   },
   requiresDepositBadge: 'Requiere seña',
   today: 'Hoy',
+  monthCell: {
+    load: (total: number) => `${total} ${total === 1 ? 'cita' : 'citas'}`,
+    empty: 'sin citas',
+    open: (day: string, load: string) => `${day}, ${load}. Abrir el día`
+  },
   datePicker: {
     open: 'Elegir fecha',
     chooseMonth: 'Elegir mes y año',
@@ -399,6 +441,7 @@ export const AGENDA_COPY = {
   withShortcut: (label: string, key: string) => `${label} · ${key}`,
   statusFilter: {
     trigger: 'Estados',
+    triggerHint: 'Qué significa cada color, y ver solo esas citas',
     title: 'Estados de las citas',
     description:
       'Cada color de la agenda es un estado. Tocá uno para ver solo esas citas.',
@@ -415,7 +458,7 @@ export const AGENDA_COPY = {
     trigger: 'Filtros',
     title: 'Filtrar por profesional y servicio',
     description:
-      'Marcá lo que querés ver. Lo que dejes sin marcar se muestra completo.',
+      'Enfocá un servicio para agendar: solo ves a quienes lo dan; el resto de sus citas queda en gris. Sin marcar, se ve toda la agenda.',
     professional: 'Profesionales',
     service: 'Servicios',
     allProfessionals: 'Todo el equipo',
@@ -430,6 +473,7 @@ export const AGENDA_COPY = {
     clear: 'Limpiar',
     clearAll: 'Limpiar todo',
     cancel: 'Cancelar',
+    close: 'Cerrar',
     noFilters: 'Sin filtros: se ve toda la agenda',
     duration: (minutes: number) => `${minutes} min`,
     selectedOf: (selected: number, total: number) =>
@@ -479,6 +523,45 @@ export const MOVE_BLOCKED_MESSAGE = (
 /** Warning shown when the change fell outside the window the business promised. */
 export const DEPOSIT_AT_RISK_MESSAGE =
   'El cambio quedó fuera del plazo de la política, así que la seña puede no devolverse. Avisale a la clienta.'
+
+export const DEPOSIT_RECEIPT_COPY = {
+  title: 'Seña',
+  missing: 'Falta seña',
+  review: 'Revisar seña',
+  verified: 'Seña recibida',
+  amount: 'Monto de la seña',
+  noReceipt: 'Todavía no hay un comprobante para revisar.',
+  receiptAlt: 'Comprobante de seña enviado por la clienta',
+  loading: 'Cargando el comprobante',
+  loadError: 'No pudimos cargar el comprobante.',
+  retry: 'Reintentar',
+  openReceipt: 'Ver comprobante',
+  receiptDialogTitle: 'Comprobante de seña',
+  upload: 'Subir comprobante',
+  uploading: 'Subiendo comprobante…',
+  replace: 'Reemplazar comprobante',
+  uploadDescription: 'PNG, JPG o WEBP de hasta 2 MB.',
+  invalidFile: 'Subí un comprobante PNG, JPG o WEBP de hasta 2 MB.',
+  uploadSuccess: 'Guardamos el comprobante.',
+  verify: 'Marcar seña recibida',
+  verifyWithoutReceipt: 'Marcar seña recibida (sin comprobante)',
+  verifyQuestion: '¿Confirmar que recibiste la seña?',
+  verifyQuestionWithoutReceipt:
+    '¿Confirmar la seña sin un comprobante adjunto?',
+  verifySuccess: 'Confirmamos la seña y la cita.',
+  close: 'Cerrar'
+} as const
+
+export const pendingDepositLabel = (hasReceipt: boolean): string =>
+  hasReceipt ? DEPOSIT_RECEIPT_COPY.review : DEPOSIT_RECEIPT_COPY.missing
+
+export const appointmentStatusLabel = (input: {
+  status: AppointmentStatusEnum
+  hasDepositReceipt: boolean
+}): string =>
+  input.status === AppointmentStatusEnum.PENDING_DEPOSIT
+    ? pendingDepositLabel(input.hasDepositReceipt)
+    : APPOINTMENT_STATUS_META[input.status].label
 
 /**
  * Mirrors the transitions the `Appointment` entity accepts: attending and marking a

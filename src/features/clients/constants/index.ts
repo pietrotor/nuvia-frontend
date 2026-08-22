@@ -19,8 +19,10 @@ export const CLIENTS_COPY = {
   columns: {
     name: 'Nombre',
     phone: 'WhatsApp',
+    notes: 'Notas',
     actions: 'Acciones'
   },
+  actionsMenu: 'Acciones de la clienta',
   fields: {
     name: 'Nombre',
     phone: 'WhatsApp',
@@ -33,7 +35,7 @@ export const CLIENTS_COPY = {
   },
   placeholders: {
     name: 'María López',
-    phone: '+59171234567',
+    phone: '71234567',
     email: 'maria@correo.com',
     identificationType: 'CI, pasaporte, NIT…',
     identificationNumber: '1234567 CB',
@@ -41,6 +43,7 @@ export const CLIENTS_COPY = {
     notes: 'Alergias, preferencias de horario, etc.'
   },
   detailTitle: 'Ficha de clienta',
+  unnamedClient: 'Sin nombre',
   backToList: 'Volver a clientas',
   loadingDetail: 'Cargando la ficha…',
   detailLoadError: 'No pudimos cargar la ficha.',

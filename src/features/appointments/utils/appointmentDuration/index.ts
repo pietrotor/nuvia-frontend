@@ -58,5 +58,21 @@ export const durationOptions = ({
 export const minutesBetweenDates = (startsAt: Date, endsAt: Date): number =>
   Math.round((endsAt.getTime() - startsAt.getTime()) / 60_000)
 
+/**
+ * The span a drop on the grid will save. Dragging a card keeps its length untouched, and a
+ * service may legitimately last 20 minutes: snapping that to the grid on every move would
+ * quietly shorten the appointment. Only a stretch lands on the grid.
+ */
+export const droppedDurationMinutes = ({
+  draggedMinutes,
+  currentMinutes
+}: {
+  draggedMinutes: number
+  currentMinutes: number
+}): number =>
+  draggedMinutes === currentMinutes
+    ? currentMinutes
+    : snapDurationMinutes(draggedMinutes)
+
 export const minutesBetweenIso = (startsAt: string, endsAt: string): number =>
   Math.round((Date.parse(endsAt) - Date.parse(startsAt)) / 60_000)

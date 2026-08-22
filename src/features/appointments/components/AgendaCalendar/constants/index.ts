@@ -23,6 +23,16 @@ export const HOUR_HEIGHT_PX = 88
  */
 export const TOOLTIP_DELAY_MS = 200
 
+/**
+ * How long a finger has to stay on a column header before it picks it up. Long enough that
+ * a swipe across the day is still a swipe, short enough that holding on purpose does not
+ * feel like the screen stopped answering.
+ */
+export const COLUMN_DRAG_DELAY_MS = 250
+
+/** How far the finger may drift inside that delay before it counts as a swipe. */
+export const COLUMN_DRAG_TOLERANCE_PX = 8
+
 export const AGENDA_MESSAGES = {
   date: 'Fecha',
   time: 'Hora',

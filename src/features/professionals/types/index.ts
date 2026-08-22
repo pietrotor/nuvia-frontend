@@ -10,6 +10,24 @@ export interface IProfessional {
   avatarUrl: string | null
 }
 
+export interface IProfessionalBranchAssignment {
+  branchId: string
+  branchName: string
+  weeklyHours: TWeeklyHours
+  isActive: boolean
+}
+
+export interface ITeamRosterProfessional extends IProfessional {
+  /** Every known branch relationship, including inactive assignments. */
+  branchAssignments: IProfessionalBranchAssignment[]
+  /** Assignments represented by the current branch filter. */
+  scopeAssignments: IProfessionalBranchAssignment[]
+  /** Union used by the compact week strip; tooltip details keep each branch separate. */
+  weeklyHours: TWeeklyHours
+  /** Whether this professional can currently receive bookings in the selected scope. */
+  isActiveInScope: boolean
+}
+
 export interface ICreateProfessionalPayload {
   name: string
   weeklyHours: TWeeklyHours
@@ -19,6 +37,54 @@ export interface ICreateProfessionalPayload {
 export type TUpdateProfessionalPayload = Partial<
   Pick<ICreateProfessionalPayload, 'name' | 'isActive'>
 >
+
+export type TNotificationContactStatus =
+  | 'pending'
+  | 'active'
+  | 'paused'
+  | 'deactivated'
+
+export type TNotificationDeliveryStatus =
+  | 'pending'
+  | 'deferred'
+  | 'dispatching'
+  | 'accepted'
+  | 'delivered'
+  | 'failed'
+  | 'unknown'
+  | 'suppressed'
+
+export interface INotificationDeliverySummary {
+  status: TNotificationDeliveryStatus
+  lastErrorCode: string | null
+  acceptedAt: string | null
+  deliveredAt: string | null
+  failedAt: string | null
+}
+
+export interface INotificationSubscription {
+  subscriptionId: string
+  contactId: string
+  displayName: string
+  maskedPhone: string
+  contactStatus: TNotificationContactStatus
+  professionalId: string | null
+  branchId: string | null
+  enabledAt: string
+  activationCode: string | null
+  latestDelivery: INotificationDeliverySummary | null
+}
+
+export interface INotificationSettings {
+  subscriptions: INotificationSubscription[]
+  outboundBreakerOpen: boolean
+  internalBudgetDegraded: boolean
+}
+
+export interface IUpsertNotificationPayload {
+  displayName: string
+  phoneE164: string | null
+}
 
 export interface IProfessionalFormValues {
   name: string

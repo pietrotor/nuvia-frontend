@@ -1,6 +1,9 @@
+import { PHONE_COUNTRY_OPTIONS } from '@/utils/phone/countries'
+
 import {
   AgentToneEnum,
   BusinessCategoryEnum,
+  type ClientReminderOffset,
   CurrencyCodeEnum,
   EmojiPolicyEnum,
   SettingsSectionEnum
@@ -67,6 +70,11 @@ export const CURRENCY_OPTIONS = [
     hint: 'Los precios se muestran como US$ 150.'
   }
 ]
+
+export const COUNTRY_CODE_OPTIONS = PHONE_COUNTRY_OPTIONS.map(country => ({
+  value: country.code,
+  label: `${country.name} (${country.callingCode})`
+}))
 
 /**
  * Hours and minutes are asked in the words the owner already uses, not as a raw number.
@@ -281,13 +289,31 @@ export const BUSINESS_CONFIG_COPY = {
       label: 'Mensaje cuando una clienta no llega',
       hint: 'Es lo que les manda cuando faltan sin avisar.'
     },
+    clientReminders: {
+      label: '¿Les recordamos la cita por WhatsApp?',
+      hint: 'Tu asistente les escribe antes del turno. Elegí hasta tres avisos.',
+      planLocked:
+        'Tu plan no incluye recordatorios. Escribinos si querés activarlos.',
+      maxSelected: 'Podés elegir hasta tres avisos.'
+    },
+    reminderOffsets: {
+      label: '¿Cuándo les avisamos?',
+      '24h': '1 día antes',
+      '12h': '12 horas antes',
+      '2h': '2 horas antes',
+      '30m': '30 minutos antes'
+    },
+    thankYouAfterVisit: {
+      label: '¿Les mandamos un gracias después de la visita?',
+      hint: 'Un mensaje corto, unos 15 minutos después de marcar la cita como atendida.'
+    },
     whatsappStatus: {
       label: 'Estado'
     },
     whatsappPhone: {
       label: 'Número de contacto',
-      hint: 'Opcional. Con código de país, así: +59171234567. Vincular el WhatsApp es lo que enciende a tu asistente.',
-      placeholder: '+59171234567'
+      hint: 'Opcional. Elegí el país y escribí el número local. Vincular el WhatsApp es lo que enciende a tu asistente.',
+      placeholder: '71234567'
     },
     whatsappQr: {
       label: 'Código para vincular'
@@ -298,6 +324,10 @@ export const BUSINESS_CONFIG_COPY = {
     currency: {
       label: 'Moneda',
       hint: 'Con esta moneda se cargan los precios nuevos.'
+    },
+    countryCode: {
+      label: 'País del negocio',
+      hint: 'Define el código de país por defecto para WhatsApp y teléfonos del centro.'
     },
     logoUrl: {
       label: 'Logo',
@@ -319,3 +349,15 @@ export const BUSINESS_CONFIG_COPY = {
   whatsappConnected: 'Conectado',
   whatsappDisconnected: 'Sin conectar'
 }
+
+export const CLIENT_REMINDER_OFFSET_OPTIONS: Array<{
+  value: ClientReminderOffset
+  label: string
+}> = [
+  { value: '24h', label: BUSINESS_CONFIG_COPY.fields.reminderOffsets['24h'] },
+  { value: '12h', label: BUSINESS_CONFIG_COPY.fields.reminderOffsets['12h'] },
+  { value: '2h', label: BUSINESS_CONFIG_COPY.fields.reminderOffsets['2h'] },
+  { value: '30m', label: BUSINESS_CONFIG_COPY.fields.reminderOffsets['30m'] }
+]
+
+export const MAX_CLIENT_REMINDER_OFFSETS = 3

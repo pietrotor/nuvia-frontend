@@ -3,10 +3,11 @@ import { useForm, useWatch } from 'react-hook-form'
 
 import type { IClient } from '@/features/clients'
 import type { IProfessional } from '@/features/professionals'
-import type { IService } from '@/features/services'
+import type { IService, IServiceBookingQuestion } from '@/features/services'
 import { useNotifications } from '@/hooks/useNotifications'
 import { fromBusinessWallClock } from '@/utils/fromBusinessWallClock'
 import { getApiError } from '@/utils/getApiError'
+import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
 import { BOOKED_MESSAGE } from '../../constants'
 import { useBookAppointment } from '../../services/useBookAppointment'
@@ -25,6 +26,8 @@ export interface IAppointmentFormValues {
    * shorten or stretch it before saving.
    */
   durationMinutes: number
+  /** Answers keyed by booking question id. */
+  answers: Record<string, string>
 }
 
 export interface IAppointmentFormOrigin {
@@ -43,6 +46,11 @@ export interface IAppointmentFormOrigin {
    * until the owner unlocks them.
    */
   lockSlot?: boolean
+  /**
+   * Pre-selected when the agenda has a single service in focus: booking that service is
+   * why the filter is on.
+   */
+  serviceId?: string
 }
 
 interface IUseAppointmentFormInput {
@@ -61,6 +69,8 @@ export interface IUseAppointmentFormResult {
   values: IAppointmentFormValues
   /** Null until a service is chosen. Carries the deposit rule and the catalog default. */
   service: IService | null
+  /** Active booking questions for the chosen service, in display order. */
+  bookingQuestions: IServiceBookingQuestion[]
   /**
    * Only the people who actually perform the chosen service: offering the rest would end
    * in a booking the API refuses.
@@ -78,6 +88,7 @@ export interface IUseAppointmentFormResult {
   setDate: (date: Date) => void
   setStartsAt: (startsAt: string) => void
   setDurationMinutes: (durationMinutes: number) => void
+  setAnswer: (questionId: string, value: string) => void
   submit: () => void
   isPending: boolean
   canSubmit: boolean
@@ -88,6 +99,20 @@ export interface IUseAppointmentFormResult {
  * appears once there is a service, and the service overwrites it.
  */
 const FALLBACK_DURATION_MINUTES = 60
+
+const activeQuestions = (service: IService | null): IServiceBookingQuestion[] =>
+  [...(service?.bookingQuestions ?? [])]
+    .filter(question => question.isActive)
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+
+const answersComplete = (
+  questions: IServiceBookingQuestion[],
+  answers: Record<string, string>
+): boolean =>
+  questions.every(question => {
+    if (!question.isRequired) return true
+    return Boolean(answers[question.id]?.trim())
+  })
 
 /**
  * Holds the state of booking from the panel. It lives apart from the drawer so the rules
@@ -108,6 +133,11 @@ export const useAppointmentForm = ({
     ? fromBusinessWallClock(origin.startsAt, timeZone)
     : null
 
+  const initialService =
+    origin.serviceId != null
+      ? (services.find(({ id }) => id === origin.serviceId) ?? null)
+      : null
+
   const [isSlotLocked, setIsSlotLocked] = useState(
     Boolean(origin.lockSlot && origin.professionalId && initialStartsAt)
   )
@@ -115,15 +145,17 @@ export const useAppointmentForm = ({
   const form = useForm<IAppointmentFormValues>({
     defaultValues: {
       client: null,
-      serviceId: '',
+      serviceId: initialService?.id ?? '',
       professionalId: origin.professionalId ?? '',
       date: origin.date,
       startsAt: initialStartsAt,
-      durationMinutes: FALLBACK_DURATION_MINUTES
+      durationMinutes:
+        initialService?.durationMinutes ?? FALLBACK_DURATION_MINUTES,
+      answers: {}
     }
   })
 
-  const { control, setValue, handleSubmit } = form
+  const { control, setValue, handleSubmit, clearErrors, setError } = form
 
   /*
    * `useWatch` and not `watch()`: the latter hands back a function the React compiler
@@ -136,6 +168,7 @@ export const useAppointmentForm = ({
   const date = useWatch({ control, name: 'date' })
   const startsAt = useWatch({ control, name: 'startsAt' })
   const durationMinutes = useWatch({ control, name: 'durationMinutes' })
+  const answers = useWatch({ control, name: 'answers' })
 
   const values: IAppointmentFormValues = useMemo(
     () => ({
@@ -144,9 +177,10 @@ export const useAppointmentForm = ({
       professionalId,
       date,
       startsAt,
-      durationMinutes
+      durationMinutes,
+      answers: answers ?? {}
     }),
-    [client, serviceId, professionalId, date, startsAt, durationMinutes]
+    [client, serviceId, professionalId, date, startsAt, durationMinutes, answers]
   )
 
   const eligibleServices = useMemo(() => {
@@ -161,6 +195,8 @@ export const useAppointmentForm = ({
     () => services.find(({ id }) => id === values.serviceId) ?? null,
     [services, values.serviceId]
   )
+
+  const bookingQuestions = useMemo(() => activeQuestions(service), [service])
 
   const eligibleProfessionals = useMemo(
     () =>
@@ -193,6 +229,8 @@ export const useAppointmentForm = ({
   const setServiceId = useCallback(
     (nextServiceId: string) => {
       setValue('serviceId', nextServiceId)
+      setValue('answers', {})
+      clearErrors(['serviceId', 'answers'])
 
       const next = services.find(({ id }) => id === nextServiceId)
 
@@ -210,15 +248,16 @@ export const useAppointmentForm = ({
         setValue('professionalId', next.professionalIds[0] ?? '')
       }
     },
-    [setValue, services, professionalId, isSlotLocked]
+    [setValue, clearErrors, services, professionalId, isSlotLocked]
   )
 
   const setProfessionalId = useCallback(
     (nextProfessionalId: string) => {
       setValue('professionalId', nextProfessionalId)
       setValue('startsAt', null)
+      clearErrors(['professionalId', 'startsAt'])
     },
-    [setValue]
+    [setValue, clearErrors]
   )
 
   const setDate = useCallback(
@@ -230,24 +269,82 @@ export const useAppointmentForm = ({
   )
 
   const setStartsAt = useCallback(
-    (nextStartsAt: string) => setValue('startsAt', nextStartsAt),
-    [setValue]
+    (nextStartsAt: string) => {
+      setValue('startsAt', nextStartsAt)
+      clearErrors('startsAt')
+    },
+    [setValue, clearErrors]
   )
 
   const setDurationMinutes = useCallback(
     (nextDuration: number) => {
       setValue('durationMinutes', nextDuration)
+      clearErrors('durationMinutes')
 
       // A different length means a different free-slot list, unless the hour is locked
       // from the grid and the owner only wants to stretch or shrink this booking.
       if (!isSlotLocked) setValue('startsAt', null)
     },
-    [setValue, isSlotLocked]
+    [setValue, clearErrors, isSlotLocked]
+  )
+
+  const setAnswer = useCallback(
+    (questionId: string, value: string) => {
+      setValue('answers', { ...form.getValues('answers'), [questionId]: value })
+      clearErrors(`answers.${questionId}`)
+    },
+    [form, setValue, clearErrors]
   )
 
   const submit = handleSubmit(
-    ({ client, serviceId, professionalId, startsAt, durationMinutes }) => {
-      if (!client || !startsAt || !serviceId || !professionalId) return
+    ({
+      client,
+      serviceId,
+      professionalId,
+      startsAt,
+      durationMinutes,
+      answers
+    }) => {
+      if (!client) {
+        setError('client', { message: MESSAGE_VALIDATION_ERRORS.required })
+      }
+      if (!serviceId) {
+        setError('serviceId', { message: MESSAGE_VALIDATION_ERRORS.required })
+      }
+      if (!professionalId) {
+        setError('professionalId', { message: MESSAGE_VALIDATION_ERRORS.required })
+      }
+      if (!startsAt) {
+        setError('startsAt', { message: MESSAGE_VALIDATION_ERRORS.required })
+      }
+      if (durationMinutes < 15) {
+        setError('durationMinutes', {
+          message: MESSAGE_VALIDATION_ERRORS.numberRange(15, 1440)
+        })
+      }
+
+      const questions = activeQuestions(
+        services.find(({ id }) => id === serviceId) ?? null
+      )
+
+      questions.forEach(question => {
+        if (question.isRequired && !answers[question.id]?.trim()) {
+          setError(`answers.${question.id}`, {
+            message: MESSAGE_VALIDATION_ERRORS.required
+          })
+        }
+      })
+
+      if (
+        !client ||
+        !startsAt ||
+        !serviceId ||
+        !professionalId ||
+        durationMinutes < 15 ||
+        !answersComplete(questions, answers)
+      ) {
+        return
+      }
 
       bookMutation.mutate({
         clientId: client.id,
@@ -255,7 +352,13 @@ export const useAppointmentForm = ({
         serviceId,
         startsAt,
         branchId,
-        durationMinutes
+        durationMinutes,
+        answers: questions
+          .map(question => ({
+            questionId: question.id,
+            value: answers[question.id]?.trim() ?? ''
+          }))
+          .filter(answer => answer.value.length > 0)
       })
     }
   )
@@ -264,6 +367,7 @@ export const useAppointmentForm = ({
     form,
     values,
     service,
+    bookingQuestions,
     eligibleProfessionals,
     eligibleServices,
     isSlotLocked,
@@ -273,6 +377,7 @@ export const useAppointmentForm = ({
     setDate,
     setStartsAt,
     setDurationMinutes,
+    setAnswer,
     submit,
     isPending: bookMutation.isPending,
     canSubmit: Boolean(
@@ -280,7 +385,8 @@ export const useAppointmentForm = ({
         values.serviceId &&
         values.professionalId &&
         values.startsAt &&
-        values.durationMinutes >= 15
+        values.durationMinutes >= 15 &&
+        answersComplete(bookingQuestions, values.answers)
     )
   }
 }

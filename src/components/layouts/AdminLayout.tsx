@@ -14,6 +14,8 @@ import { SubscriptionAlert } from '@/features/subscription/components/Subscripti
 import { useMySubscription } from '@/features/subscription/services'
 import { SITE_NAME } from '@/config'
 
+import { AdminMobileNav } from './AdminMobileNav'
+
 export const AdminLayout = () => {
   const { lastItem } = useBreadcrumbs()
   const { user } = useAuthStore()
@@ -31,30 +33,31 @@ export const AdminLayout = () => {
 
   const sidebarConfig = useSidebarConfig(PANEL_SIDEBAR_CONFIG)
 
-  // The Sidebar takes a flat list where a parent entry carries its children in `items`,
-  // so every configured group becomes one collapsible entry.
-  const sidebarRoutes = sidebarConfig.groups.map(group => ({
-    title: group.title,
-    icon: group.icon,
-    items: group.routes
-  }))
+  const avatar = {
+    fallback: (user?.name?.slice(0, 2) || '').toUpperCase(),
+    name: user?.name,
+    email: user?.email
+  }
 
   return (
-    <main className="h-screen">
-      <div className="flex h-full max-h-screen bg-white">
-        <Sidebar
-          routes={sidebarRoutes}
-          smallLogo="/assets/images/logo.png"
-          logo="/assets/images/logo_icon.png"
-          avatar={{
-            fallback: (user?.name?.slice(0, 2) || '').toUpperCase()
-          }}
-        />
+    <main className="flex h-dvh flex-col bg-background">
+      <AdminMobileNav groups={sidebarConfig.groups} avatar={avatar} />
+
+      <div className="flex min-h-0 flex-1">
+        <div className="hidden shrink-0 lg:flex">
+          <Sidebar
+            sections={sidebarConfig.groups}
+            smallLogo="/assets/images/logo.png"
+            logo="/assets/images/logo_icon.png"
+            avatar={avatar}
+          />
+        </div>
+
         <motion.section
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 1.5 }}
-          className="max-h-full w-full flex-1 overflow-y-auto md:p-6"
+          className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto md:p-6"
         >
           {subscriptionQuery.data ? (
             <div className="mb-4 px-4 md:px-0">

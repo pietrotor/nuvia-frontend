@@ -122,11 +122,16 @@ export const ServiceWindowRow = ({
 
       {showEditor ? (
         <div className="flex flex-col gap-3">
-          <WeeklyHoursField control={form.control} name="weeklyHours" />
+          <WeeklyHoursField
+            control={form.control}
+            name="weeklyHours"
+            disabled={isPending}
+          />
           <div>
             <Button
               size="sm"
               disabled={isPending || (savedCustom && !form.formState.isDirty)}
+              isLoading={isPending}
               onClick={() => {
                 void save()
               }}

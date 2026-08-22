@@ -41,8 +41,7 @@ export const ErrorState = ({
   }
 
   // Escaping a broken shell has to leave the broken render behind, so it goes through the
-  // browser instead of the router. Buttons rather than links on purpose: `Button asChild`
-  // throws in the installed design system, and this is the one screen that cannot crash.
+  // browser instead of the router.
   const handleGoHome = () => {
     const agendaPath = resolveRoutePath(AppRoutesEnum.AGENDA)
 

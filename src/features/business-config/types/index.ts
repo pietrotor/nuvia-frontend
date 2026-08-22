@@ -26,6 +26,14 @@ export interface ICurrency {
   symbol: string
 }
 
+export type ClientReminderOffset = '24h' | '12h' | '2h' | '30m'
+
+export interface IClientReminderPolicy {
+  enabled: boolean
+  offsets: ClientReminderOffset[]
+  thankYouAfterVisit: boolean
+}
+
 export interface IBookingPolicy {
   minLeadTimeHours: number
   cancelRescheduleHours: number
@@ -45,10 +53,12 @@ export interface IBusinessConfig {
   tone: AgentToneEnum
   businessCategory: BusinessCategoryEnum
   currency: ICurrency
+  countryCode: string
   logoUrl: string | null
   whatsappPhone: string | null
   bookingPolicy: IBookingPolicy
   agentPolicy: IAgentPolicy
+  clientReminderPolicy?: IClientReminderPolicy
   faq: Record<string, string>
   whatsappConnected: boolean
 }
@@ -58,10 +68,12 @@ export interface IUpdateBusinessConfigPayload {
   agentName?: string
   tone?: AgentToneEnum
   currency?: CurrencyCodeEnum
+  countryCode?: string
   logoUrl?: string | null
   whatsappPhone?: string | null
   bookingPolicy?: IBookingPolicy
   agentPolicy?: Partial<IAgentPolicy>
+  clientReminderPolicy?: IClientReminderPolicy
   faq?: Record<string, string>
 }
 
@@ -101,10 +113,13 @@ export interface IBookingFormValues {
   minLeadTimeHours: number
   cancelRescheduleHours: number
   noShowMessage: string
+  remindersEnabled: boolean
+  reminderOffsets: ClientReminderOffset[]
+  thankYouAfterVisit: boolean
 }
 
 export interface IWhatsAppFormValues {
-  whatsappPhone: string
+  whatsappPhone: string | null
 }
 
 /** Live Evolution session status — not the DB identity flag on IBusinessConfig. */
@@ -122,5 +137,6 @@ export interface IWhatsAppSessionQr {
 export interface IBusinessFormValues {
   logoUrl: string
   currency: CurrencyCodeEnum
+  countryCode: string
   slug: string
 }

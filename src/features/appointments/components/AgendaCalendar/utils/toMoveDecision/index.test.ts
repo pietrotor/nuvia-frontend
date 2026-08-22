@@ -22,6 +22,7 @@ const service: IService = {
   depositPercent: null,
   depositQrId: null,
   professionalIds: ['pro-1', 'pro-2'],
+  bookingQuestions: [],
   clientChoosesProfessional: false,
   isActive: true
 }
@@ -31,6 +32,10 @@ const appointment: IAppointment = {
   startsAt: '2026-08-17T13:00:00.000Z',
   endsAt: '2026-08-17T14:00:00.000Z',
   status: AppointmentStatusEnum.CONFIRMED,
+  depositAmount: null,
+  hasDepositReceipt: false,
+  depositReceiptReceivedAt: null,
+  depositVerifiedAt: null,
   client: { id: 'c1', name: 'Clienta', phoneE164: '+59170000000' },
   professional: { id: 'pro-1', name: 'Ana' },
   service: {

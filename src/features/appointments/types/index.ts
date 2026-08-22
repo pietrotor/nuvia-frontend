@@ -37,8 +37,15 @@ export enum AppointmentActionEnum {
 
 export interface IAppointmentClient {
   id: string
-  name: string
-  phoneE164: string
+  name: string | null
+  phoneE164: string | null
+}
+
+export interface IAppointmentBookingAnswer {
+  questionId: string | null
+  prompt: string
+  kind: 'text' | 'yes_no'
+  value: string
 }
 
 export interface IAppointmentProfessional {
@@ -60,15 +67,24 @@ export interface IAppointment {
   startsAt: string
   endsAt: string
   status: AppointmentStatusEnum
+  /** Who receives the service. */
   client: IAppointmentClient
+  /** Who managed the booking (may differ from the attendee). */
+  bookingContact?: IAppointmentClient
   professional: IAppointmentProfessional
   service: IAppointmentService
+  bookingAnswers?: IAppointmentBookingAnswer[]
+  depositAmount: IMoney | null
+  hasDepositReceipt: boolean
+  depositReceiptReceivedAt: string | null
+  depositVerifiedAt: string | null
 }
 
 /** What the write endpoints answer: ids and times, without the surrounding names. */
 export interface IAppointmentSummary {
   id: string
   clientId: string
+  bookingContactClientId?: string
   professionalId: string
   serviceId: string
   startsAt: string
@@ -82,8 +98,15 @@ export interface IAppointmentChange {
   depositAtRisk: boolean
 }
 
+export interface IBookAppointmentAnswer {
+  questionId: string
+  value: string
+}
+
 export interface IBookAppointmentPayload {
   clientId: string
+  /** Defaults to clientId on the API when omitted (panel books for the attendee). */
+  bookingContactClientId?: string
   professionalId: string
   serviceId: string
   // Instant in UTC.
@@ -95,6 +118,7 @@ export interface IBookAppointmentPayload {
    * intent is explicit; the agent and the public page omit it and get the catalog length.
    */
   durationMinutes?: number
+  answers?: IBookAppointmentAnswer[]
 }
 
 export interface IRescheduleAppointmentPayload {
@@ -185,6 +209,15 @@ export enum AgendaPanelEnum {
   SLOT_CHOICE = 'slot_choice',
   BOOKING = 'booking',
   BLOCKING = 'blocking'
+}
+
+/**
+ * What already holds a stretch of the grid. Booking over either is refused by the API;
+ * blocking over both is allowed, and is how an hour full of clients gets closed.
+ */
+export enum SlotConflictEnum {
+  APPOINTMENT = 'appointment',
+  BLOCK = 'block'
 }
 
 export interface IUpdateScheduleBlockPayload {

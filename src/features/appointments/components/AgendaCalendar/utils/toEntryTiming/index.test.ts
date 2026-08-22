@@ -9,6 +9,10 @@ const appointment: IAppointment = {
   startsAt: '2026-08-12T18:00:00.000Z',
   endsAt: '2026-08-12T19:30:00.000Z',
   status: AppointmentStatusEnum.CONFIRMED,
+  depositAmount: null,
+  hasDepositReceipt: false,
+  depositReceiptReceivedAt: null,
+  depositVerifiedAt: null,
   client: { id: 'client-1', name: 'Camila Rojas', phoneE164: '+59170000000' },
   professional: { id: 'professional-1', name: 'Ana Pérez' },
   service: {

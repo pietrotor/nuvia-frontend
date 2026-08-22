@@ -1,23 +1,17 @@
-import { DateTime } from 'luxon'
 import { useEffect } from 'react'
 
 import { toBusinessWallClock } from '@/utils/toBusinessWallClock'
 
 import { AgendaViewEnum } from '../../types'
+import { shiftAgendaPeriod } from '../../utils/shiftAgendaPeriod'
 import type { IUseAgendaShortcutsInput } from './types'
-
-/** How much one press of an arrow moves, per view. */
-const STEP: Record<AgendaViewEnum, 'days' | 'weeks' | 'months'> = {
-  [AgendaViewEnum.DAY]: 'days',
-  [AgendaViewEnum.WEEK]: 'weeks',
-  [AgendaViewEnum.MONTH]: 'months'
-}
 
 /** Letters of the Spanish word, so the key matches the label on screen. */
 export const AGENDA_SHORTCUT_KEYS = {
   previous: '←',
   next: '→',
   today: 'H',
+  newAppointment: 'N',
   [AgendaViewEnum.DAY]: 'D',
   [AgendaViewEnum.WEEK]: 'S',
   [AgendaViewEnum.MONTH]: 'M'
@@ -66,17 +60,14 @@ export const useAgendaShortcuts = ({
       if (event.ctrlKey || event.metaKey || event.altKey) return
       if (isTyping(event.target) || isOverlayOpen()) return
 
-      const current = DateTime.fromJSDate(date)
-      const step = STEP[view]
-
       switch (event.key) {
         case 'ArrowLeft':
           event.preventDefault()
-          onDateChange(current.minus({ [step]: 1 }).toJSDate())
+          onDateChange(shiftAgendaPeriod({ date, view, steps: -1 }))
           return
         case 'ArrowRight':
           event.preventDefault()
-          onDateChange(current.plus({ [step]: 1 }).toJSDate())
+          onDateChange(shiftAgendaPeriod({ date, view, steps: 1 }))
           return
         default:
           break

@@ -14,6 +14,10 @@ const anAppointment = (
   startsAt,
   endsAt: startsAt,
   status,
+  depositAmount: null,
+  hasDepositReceipt: false,
+  depositReceiptReceivedAt: null,
+  depositVerifiedAt: null,
   client: { id: 'client', name: 'Ana', phoneE164: '+59170000000' },
   professional: { id: 'professional', name: 'Camila' },
   service: {

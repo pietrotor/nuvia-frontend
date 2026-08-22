@@ -11,6 +11,7 @@ import { DateTime } from 'luxon'
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
+import { BranchTag } from '@/components/BranchTag'
 import { DetailHeader } from '@/components/DetailHeader'
 import { StatusBadge } from '@/components/StatusBadge'
 import { AppointmentActivitySection } from '@/features/appointments/components/AppointmentActivitySection'
@@ -29,6 +30,7 @@ import { ProfessionalAvatar } from '../../components/ProfessionalAvatar'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { PROFESSIONALS_COPY } from '../../constants'
 import { useProfessional, useProfessionalAppointments } from '../../services'
+import { ProfessionalNotificationsSection } from '../../components/ProfessionalNotificationsSection'
 import { ProfessionalScheduleSection } from './components/ProfessionalScheduleSection'
 import { ProfessionalServicesSection } from './components/ProfessionalServicesSection'
 import { ProfessionalSummarySection } from './components/ProfessionalSummarySection'
@@ -40,7 +42,7 @@ export const ProfessionalDetailPage = () => {
   const { professionalId } = useParams<{ professionalId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const timeZone = useBusinessTimezone()
-  const { branch } = useActiveBranch()
+  const { branch, showSelector: showBranchSelector } = useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })
   const professionalQuery = useProfessional({ id: professionalId ?? null })
   const historyQuery = useProfessionalAppointments({
@@ -140,7 +142,16 @@ export const ProfessionalDetailPage = () => {
         }
         meta={headerMeta()}
         badges={
-          professional ? <StatusBadge isActive={professional.isActive} /> : null
+          professional ? (
+            <>
+              <StatusBadge isActive={professional.isActive} />
+              {/* The schedule below belongs to one branch: with several floors the ficha
+                * has to say which one it is reading. */}
+              {showBranchSelector && branch ? (
+                <BranchTag names={[branch.name]} />
+              ) : null}
+            </>
+          ) : null
         }
         actions={
           professional && branchProfessional && branch && professionalId ? (
@@ -216,6 +227,9 @@ export const ProfessionalDetailPage = () => {
               <TabsTrigger value="schedule">
                 {PROFESSIONALS_COPY.tabs.schedule}
               </TabsTrigger>
+              <TabsTrigger value="notifications">
+                {PROFESSIONALS_COPY.tabs.notifications}
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -262,6 +276,10 @@ export const ProfessionalDetailPage = () => {
               isLoading={team.isLoading}
             />
           </TabsContent>
+
+          <TabsContent value="notifications">
+            <ProfessionalNotificationsSection professionalId={professionalId} />
+          </TabsContent>
         </Tabs>
       )}
 
@@ -278,6 +296,7 @@ export const ProfessionalDetailPage = () => {
         <ProfessionalFormDrawer
           professional={branchProfessional}
           branchId={branch.id}
+          branchName={branch.name}
           onClose={() => setIsEditing(false)}
         />
       ) : null}

@@ -1,8 +1,9 @@
-import { Button, Drawer, Input, Label } from 'design-system-eduno'
+import { Button, Input, Label } from 'design-system-eduno'
 import { useRef, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 
+import { DrawerLayerId, StackedDrawer } from '@/components'
 import { WeeklyHoursField } from '@/components/WeeklyHoursField'
 import type { IBranchProfessional } from '@/features/branches'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
@@ -22,12 +23,14 @@ import { ProfessionalAvatar } from '../ProfessionalAvatar'
 interface IProfessionalFormDrawerProps {
   professional?: IBranchProfessional | null
   branchId: string
+  branchName?: string
   onClose: () => void
 }
 
 export const ProfessionalFormDrawer = ({
   professional,
   branchId,
+  branchName = 'esta sucursal',
   onClose
 }: IProfessionalFormDrawerProps) => {
   const overlay = useAnimatedOverlay({ onClose })
@@ -79,7 +82,8 @@ export const ProfessionalFormDrawer = ({
   const displayName = form.watch('name') || professional?.name || '—'
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.ProfessionalForm}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title={
@@ -89,8 +93,8 @@ export const ProfessionalFormDrawer = ({
       }
       description={
         isEditing
-          ? PROFESSIONALS_COPY.editDescription
-          : PROFESSIONALS_COPY.createDescription
+          ? PROFESSIONALS_COPY.editDescription(branchName)
+          : PROFESSIONALS_COPY.createDescription(branchName)
       }
       size="2xl"
       footer={
@@ -105,6 +109,7 @@ export const ProfessionalFormDrawer = ({
       }
     >
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           void submit()
@@ -171,25 +176,21 @@ export const ProfessionalFormDrawer = ({
           name="name"
           rules={{
             required: MESSAGE_VALIDATION_ERRORS.required,
-            minLength: { value: 2, message: MESSAGE_VALIDATION_ERRORS.required }
+            minLength: {
+              value: 2,
+              message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
+            }
           }}
           render={({ field, fieldState }) => (
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="professional-name">
-                {PROFESSIONALS_COPY.fields.name}
-              </Label>
-              <Input
-                id="professional-name"
-                {...field}
-                disabled={isPending}
-                placeholder="Camila Rojas"
-              />
-              {fieldState.error?.message ? (
-                <p className="text-sm text-destructive">
-                  {fieldState.error.message}
-                </p>
-              ) : null}
-            </div>
+            <Input
+              id="professional-name"
+              label={PROFESSIONALS_COPY.fields.name}
+              {...field}
+              disabled={isPending}
+              placeholder="Camila Rojas"
+              error={fieldState.error?.message}
+              hasError={Boolean(fieldState.error)}
+            />
           )}
         />
 
@@ -202,6 +203,6 @@ export const ProfessionalFormDrawer = ({
           />
         </div>
       </form>
-    </Drawer>
+    </StackedDrawer>
   )
 }

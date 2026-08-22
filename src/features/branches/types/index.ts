@@ -62,7 +62,7 @@ export interface IBranchFormValues {
   slug: string
   address: string
   mapsUrl: string
-  phone: string
+  phone: string | null
   weeklyHours: TWeeklyHours
   timezone: string
   isPrimary: boolean
@@ -73,7 +73,7 @@ export interface IBranchDataFormValues {
   slug: string
   address: string
   mapsUrl: string
-  phone: string
+  phone: string | null
   timezone: string
   isPrimary: boolean
 }
@@ -110,5 +110,53 @@ export interface IBranchProfessionalServiceWindow {
 export interface IUpsertServiceWindowPayload {
   weeklyHours: TWeeklyHours
   isActive?: boolean
+}
+
+export type TNotificationContactStatus =
+  | 'pending'
+  | 'active'
+  | 'paused'
+  | 'deactivated'
+
+export type TNotificationDeliveryStatus =
+  | 'pending'
+  | 'deferred'
+  | 'dispatching'
+  | 'accepted'
+  | 'delivered'
+  | 'failed'
+  | 'unknown'
+  | 'suppressed'
+
+export interface INotificationDeliverySummary {
+  status: TNotificationDeliveryStatus
+  lastErrorCode: string | null
+  acceptedAt: string | null
+  deliveredAt: string | null
+  failedAt: string | null
+}
+
+export interface INotificationSubscription {
+  subscriptionId: string
+  contactId: string
+  displayName: string
+  maskedPhone: string
+  contactStatus: TNotificationContactStatus
+  professionalId: string | null
+  branchId: string | null
+  enabledAt: string
+  activationCode: string | null
+  latestDelivery: INotificationDeliverySummary | null
+}
+
+export interface INotificationSettings {
+  subscriptions: INotificationSubscription[]
+  outboundBreakerOpen: boolean
+  internalBudgetDegraded: boolean
+}
+
+export interface IUpsertNotificationPayload {
+  displayName: string
+  phoneE164: string | null
 }
 

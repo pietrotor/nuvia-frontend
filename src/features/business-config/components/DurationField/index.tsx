@@ -49,7 +49,7 @@ export const DurationField = ({
   }
 
   return (
-    <SettingsField label={label} hint={hint} error={error} labelId={labelId}>
+    <SettingsField label={label} hint={hint} labelId={labelId}>
       <div className="flex flex-col gap-3">
         <ToggleGroup
           type="single"
@@ -86,6 +86,8 @@ export const DurationField = ({
               disabled={disabled}
               aria-label={label}
               className="w-28 tabular-nums"
+              error={error}
+              hasError={Boolean(error)}
             />
             <span className="text-sm text-muted-foreground">{unitLabel}</span>
           </div>

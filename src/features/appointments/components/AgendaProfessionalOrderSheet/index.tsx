@@ -16,11 +16,15 @@ import {
   ArrowUpDown,
   Button,
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
+  SheetGrabber,
   SheetHeader,
   SheetTitle,
-  Tooltip
+  Tooltip,
+  useDragToDismiss,
+  X
 } from 'design-system-eduno'
 import { useState } from 'react'
 
@@ -38,6 +42,9 @@ export const AgendaProfessionalOrderSheet = ({
   onReorder
 }: IAgendaProfessionalOrderSheetProps) => {
   const [open, setOpen] = useState(false)
+  const { panelRef, handleProps } = useDragToDismiss<HTMLDivElement>({
+    onDismiss: () => setOpen(false)
+  })
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -57,9 +64,9 @@ export const AgendaProfessionalOrderSheet = ({
 
   return (
     <>
-      {/* The least used control of the bar — the order is set once and remembered — so it
-        * gives up its label first when the row runs out of room. The tooltip is what keeps
-        * the icon from having to be guessed. */}
+      {/* The least used control of the bar — the order is set once, remembered, and the
+        * columns can be dragged by their own heads anyway — so it is the one that lives
+        * as a bare icon. The tooltip is what keeps it from having to be guessed. */}
       <Tooltip
         content={AGENDA_COPY.professionalOrder.title}
         delayDuration={TOOLTIP_DELAY_MS}
@@ -67,14 +74,12 @@ export const AgendaProfessionalOrderSheet = ({
         <Button
           type="button"
           variant="outline"
+          size="icon"
           onClick={() => setOpen(true)}
-          className="h-11 shrink-0 sm:h-10"
+          className="size-11 shrink-0 sm:size-10"
           aria-label={AGENDA_COPY.professionalOrder.title}
         >
           <ArrowUpDown className="size-4" />
-          <span className="hidden lg:inline">
-            {AGENDA_COPY.professionalOrder.trigger}
-          </span>
         </Button>
       </Tooltip>
 
@@ -82,38 +87,54 @@ export const AgendaProfessionalOrderSheet = ({
         <SheetContent
           side="bottom"
           size="full"
-          className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden rounded-t-2xl p-0 sm:max-w-none"
+          className="flex max-h-[85dvh] w-full flex-col gap-0 border-0 bg-transparent p-0 shadow-none sm:max-w-none [&>button]:hidden"
         >
-          <SheetHeader className="flex-none space-y-1 border-b border-border px-6 py-5 pr-14 text-left">
-            <SheetTitle className="text-lg font-semibold">
-              {AGENDA_COPY.professionalOrder.title}
-            </SheetTitle>
-            <SheetDescription>
-              {AGENDA_COPY.professionalOrder.description}
-            </SheetDescription>
-          </SheetHeader>
-
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
+          <div
+            ref={panelRef}
+            className="relative flex min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-border bg-background shadow-lg will-change-transform"
           >
-            <SortableContext
-              items={professionals.map(professional => professional.id)}
-              strategy={verticalListSortingStrategy}
+            <SheetClose className="absolute right-4 top-4 z-10 flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <X className="size-4" aria-hidden />
+              <span className="sr-only">
+                {AGENDA_COPY.professionalOrder.close}
+              </span>
+            </SheetClose>
+
+            <div {...handleProps} className="flex-none touch-none select-none">
+              <SheetGrabber />
+
+              <SheetHeader className="space-y-1 border-b border-border px-6 pb-4 pr-14 pt-2 text-left">
+                <SheetTitle className="text-lg font-semibold">
+                  {AGENDA_COPY.professionalOrder.title}
+                </SheetTitle>
+                <SheetDescription>
+                  {AGENDA_COPY.professionalOrder.description}
+                </SheetDescription>
+              </SheetHeader>
+            </div>
+
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
             >
-              <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-4 sm:px-6">
-                {professionals.map(professional => (
-                  <SortableProfessionalRow
-                    key={professional.id}
-                    id={professional.id}
-                    name={professional.name}
-                    avatarUrl={professional.avatarUrl}
-                  />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
+              <SortableContext
+                items={professionals.map(professional => professional.id)}
+                strategy={verticalListSortingStrategy}
+              >
+                <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
+                  {professionals.map(professional => (
+                    <SortableProfessionalRow
+                      key={professional.id}
+                      id={professional.id}
+                      name={professional.name}
+                      avatarUrl={professional.avatarUrl}
+                    />
+                  ))}
+                </ul>
+              </SortableContext>
+            </DndContext>
+          </div>
         </SheetContent>
       </Sheet>
     </>

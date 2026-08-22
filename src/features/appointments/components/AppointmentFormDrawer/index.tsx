@@ -1,14 +1,30 @@
-import { Alert, Button, Drawer, Selector } from 'design-system-eduno'
+import {
+  Alert,
+  Button,
+  Check,
+  ErrorField,
+  Input,
+  Label,
+  Selector
+} from 'design-system-eduno'
 import { DateTime } from 'luxon'
 import { useMemo } from 'react'
 import { Controller } from 'react-hook-form'
 
-import { DetailSection } from '@/components'
+import { DetailSection, DrawerLayerId, StackedDrawer } from '@/components'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { InitialsAvatar } from '@/components/table-cells'
 import { ClientCombobox } from '@/features/clients'
+import { ProfessionalAvatar } from '@/features/professionals'
+import { BookingQuestionKindEnum } from '@/features/services'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { formatMoney } from '@/utils/formatMoney'
-
-import { APPOINTMENT_FORM_COPY, REQUIRES_DEPOSIT_NOTICE } from '../../constants'
+import {
+  AGENDA_COPY,
+  APPOINTMENT_FORM_COPY,
+  REQUIRES_DEPOSIT_NOTICE
+} from '../../constants'
 import { useAppointmentForm } from '../../hooks/useAppointmentForm'
 import { AppointmentDurationField } from '../AppointmentDurationField'
 import { SlotPicker } from '../SlotPicker'
@@ -37,11 +53,13 @@ export const AppointmentFormDrawer = ({
   origin,
   onClose
 }: IAppointmentFormDrawerProps) => {
+  const { countryCode } = useBusinessCountry()
   const overlay = useAnimatedOverlay({ onClose })
   const {
     form,
     values,
     service,
+    bookingQuestions,
     eligibleProfessionals,
     eligibleServices,
     isSlotLocked,
@@ -51,9 +69,9 @@ export const AppointmentFormDrawer = ({
     setDate,
     setStartsAt,
     setDurationMinutes,
+    setAnswer,
     submit,
-    isPending,
-    canSubmit
+    isPending
   } = useAppointmentForm({
     services,
     professionals,
@@ -62,6 +80,14 @@ export const AppointmentFormDrawer = ({
     origin,
     onBooked: overlay.close
   })
+
+  const yesNoOptions = useMemo(
+    () => [
+      { value: 'yes', label: APPOINTMENT_FORM_COPY.yes },
+      { value: 'no', label: APPOINTMENT_FORM_COPY.no }
+    ],
+    []
+  )
 
   const serviceOptions = useMemo(
     () =>
@@ -72,6 +98,28 @@ export const AppointmentFormDrawer = ({
     [eligibleServices]
   )
 
+  const selectedProfessional = useMemo(
+    () =>
+      professionals.find(({ id }) => id === values.professionalId) ?? undefined,
+    [professionals, values.professionalId]
+  )
+
+  const currentStep = !values.client ? 0 : !service ? 1 : 2
+  const formSteps = [
+    {
+      label: APPOINTMENT_FORM_COPY.client,
+      isComplete: Boolean(values.client)
+    },
+    {
+      label: APPOINTMENT_FORM_COPY.service,
+      isComplete: Boolean(service)
+    },
+    {
+      label: APPOINTMENT_FORM_COPY.when,
+      isComplete: Boolean(values.startsAt)
+    }
+  ]
+
   /*
    * What is about to be booked, or the one thing still missing. It is why the button is
    * off, which is the question anybody asks when a button is off.
@@ -79,6 +127,14 @@ export const AppointmentFormDrawer = ({
   const summary = useMemo(() => {
     if (!values.client) return APPOINTMENT_FORM_COPY.missingClient
     if (!service) return APPOINTMENT_FORM_COPY.missingService
+    if (
+      bookingQuestions.some(
+        question =>
+          question.isRequired && !values.answers[question.id]?.trim()
+      )
+    ) {
+      return APPOINTMENT_FORM_COPY.missingAnswers
+    }
     if (!values.startsAt) return APPOINTMENT_FORM_COPY.missingSlot
 
     const start = DateTime.fromISO(values.startsAt, { zone: timeZone })
@@ -88,25 +144,34 @@ export const AppointmentFormDrawer = ({
       start.plus({ minutes: values.durationMinutes }).toFormat('HH:mm'),
       formatMoney(service.price)
     )
-  }, [values.client, values.startsAt, values.durationMinutes, service, timeZone])
+  }, [
+    values.client,
+    values.startsAt,
+    values.durationMinutes,
+    values.answers,
+    service,
+    bookingQuestions,
+    timeZone
+  ])
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.AppointmentForm}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title={APPOINTMENT_FORM_COPY.title}
       description={APPOINTMENT_FORM_COPY.description}
       size="xl"
       footer={
-        <div className="flex w-full items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-sm text-muted-foreground">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 text-sm leading-relaxed text-muted-foreground sm:truncate">
             {summary}
           </p>
 
-          <div className="flex flex-none gap-2">
+          <div className="grid flex-none grid-cols-2 gap-2 sm:flex">
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               onClick={overlay.close}
               disabled={isPending}
             >
@@ -116,7 +181,7 @@ export const AppointmentFormDrawer = ({
             <Button
               type="button"
               onClick={submit}
-              disabled={!canSubmit || isPending}
+              disabled={isPending}
               isLoading={isPending}
             >
               {APPOINTMENT_FORM_COPY.submit}
@@ -126,17 +191,60 @@ export const AppointmentFormDrawer = ({
       }
     >
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           submit()
         }}
         className="flex flex-col gap-5"
       >
+        <ol
+          aria-label="Progreso de la nueva cita"
+          className="grid grid-cols-3 gap-2 rounded-lg bg-muted/40 p-3"
+        >
+          {formSteps.map((step, index) => {
+            const isCurrent = index === currentStep
+
+            return (
+              <li
+                key={step.label}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="flex min-w-0 items-center gap-2"
+              >
+                <span
+                  className={`grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold ${
+                    step.isComplete
+                      ? 'bg-primary text-primary-foreground'
+                      : isCurrent
+                        ? 'bg-background text-primary ring-1 ring-inset ring-primary'
+                        : 'bg-background text-muted-foreground'
+                  }`}
+                >
+                  {step.isComplete ? (
+                    <Check aria-hidden className="size-3.5" />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+                <span
+                  className={`truncate text-xs font-medium ${
+                    isCurrent || step.isComplete
+                      ? 'text-foreground'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </li>
+            )
+          })}
+        </ol>
+
         {/* Whoever is being attended comes first: everything below narrows down for her. */}
         <Controller
           control={form.control}
           name="client"
-          render={({ field }) => (
+          render={({ field, fieldState }) => (
             <DetailSection
               title={APPOINTMENT_FORM_COPY.client}
               className={SECTION_DIVIDER}
@@ -155,19 +263,32 @@ export const AppointmentFormDrawer = ({
               }
             >
               {field.value ? (
-                <div className="flex min-w-0 flex-col">
-                  <p className="truncate text-base font-semibold text-foreground">
-                    {field.value.name}
-                  </p>
-                  <p className="text-sm tabular-nums text-muted-foreground">
-                    {field.value.phoneE164}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <InitialsAvatar
+                    name={field.value.name}
+                    className="size-10 text-sm"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-foreground">
+                      {field.value.name ?? AGENDA_COPY.unnamedClient}
+                    </p>
+                    <PhoneDisplay
+                      phoneE164={field.value.phoneE164}
+                      businessCountry={countryCode}
+                      className="text-sm text-muted-foreground"
+                    />
+                  </div>
                 </div>
               ) : (
                 <ClientCombobox
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={client => {
+                    field.onChange(client)
+                    form.clearErrors('client')
+                  }}
                   disabled={isPending}
+                  error={fieldState.error?.message}
+                  hasError={Boolean(fieldState.error)}
                 />
               )}
             </DetailSection>
@@ -187,10 +308,57 @@ export const AppointmentFormDrawer = ({
                 ? APPOINTMENT_FORM_COPY.noServicesForProfessional
                 : APPOINTMENT_FORM_COPY.servicePlaceholder
             }
+            error={form.formState.errors.serviceId?.message}
+            hasError={Boolean(form.formState.errors.serviceId)}
           />
 
           {service?.requiresDeposit && (
             <Alert variant="default">{REQUIRES_DEPOSIT_NOTICE}</Alert>
+          )}
+
+          {bookingQuestions.length > 0 && (
+            <div className="mt-4 flex flex-col gap-3">
+              <p className="text-sm font-medium text-foreground">
+                {APPOINTMENT_FORM_COPY.bookingQuestions}
+              </p>
+              {bookingQuestions.map(question => (
+                <div key={question.id} className="flex flex-col gap-1.5">
+                  <Label htmlFor={`booking-answer-${question.id}`}>
+                    {question.prompt}
+                    {question.isRequired ? ' *' : ''}
+                  </Label>
+                  {question.kind === BookingQuestionKindEnum.YES_NO ? (
+                    <Selector
+                      options={yesNoOptions}
+                      value={values.answers[question.id] ?? ''}
+                      onValueChange={value => setAnswer(question.id, value)}
+                      placeholder={APPOINTMENT_FORM_COPY.yes}
+                      error={
+                        form.formState.errors.answers?.[question.id]?.message
+                      }
+                      hasError={Boolean(
+                        form.formState.errors.answers?.[question.id]
+                      )}
+                    />
+                  ) : (
+                    <Input
+                      id={`booking-answer-${question.id}`}
+                      value={values.answers[question.id] ?? ''}
+                      onChange={event =>
+                        setAnswer(question.id, event.target.value)
+                      }
+                      disabled={isPending}
+                      error={
+                        form.formState.errors.answers?.[question.id]?.message
+                      }
+                      hasError={Boolean(
+                        form.formState.errors.answers?.[question.id]
+                      )}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </DetailSection>
 
@@ -213,10 +381,7 @@ export const AppointmentFormDrawer = ({
         >
           {isSlotLocked ? (
             <LockedSlotSummary
-              professionalName={
-                professionals.find(({ id }) => id === values.professionalId)
-                  ?.name ?? '—'
-              }
+              professional={selectedProfessional}
               date={values.date}
               startsAt={values.startsAt}
               timeZone={timeZone}
@@ -239,6 +404,13 @@ export const AppointmentFormDrawer = ({
             />
           )}
 
+          <ErrorField
+            error={
+              form.formState.errors.professionalId?.message ??
+              form.formState.errors.startsAt?.message
+            }
+          />
+
           {/* Part of the same question, and only once the service said how long this
            * normally takes: without it there is nothing to shorten or stretch. */}
           {values.serviceId && (
@@ -251,9 +423,10 @@ export const AppointmentFormDrawer = ({
               disabled={isPending}
             />
           )}
+          <ErrorField error={form.formState.errors.durationMinutes?.message} />
         </DetailSection>
       </form>
-    </Drawer>
+    </StackedDrawer>
   )
 }
 
@@ -263,7 +436,7 @@ export const AppointmentFormDrawer = ({
  * is the duration field, right below.
  */
 const LockedSlotSummary = ({
-  professionalName,
+  professional,
   date,
   startsAt,
   timeZone
@@ -273,19 +446,30 @@ const LockedSlotSummary = ({
     : DateTime.fromJSDate(date, { zone: timeZone })
 
   return (
-    <div className="flex min-w-0 flex-col">
-      {startsAt && (
-        <p className="text-base font-semibold tabular-nums text-foreground">
-          {when.toFormat('HH:mm')}
+    <div className="flex min-w-0 items-center gap-3">
+      {professional ? (
+        <ProfessionalAvatar
+          name={professional.name}
+          avatarUrl={professional.avatarUrl}
+          className="size-10"
+          fallbackClassName="text-xs"
+        />
+      ) : null}
+
+      <div className="min-w-0">
+        {startsAt && (
+          <p className="text-base font-semibold tabular-nums text-foreground">
+            {when.toFormat('HH:mm')}
+          </p>
+        )}
+        <p className="truncate text-sm text-muted-foreground">
+          {when.setLocale('es').toFormat("cccc d 'de' LLLL")} ·{' '}
+          {APPOINTMENT_FORM_COPY.withProfessional(professional?.name ?? '—')}
         </p>
-      )}
-      <p className="truncate text-sm text-muted-foreground">
-        {when.setLocale('es').toFormat("cccc d 'de' LLLL")} ·{' '}
-        {APPOINTMENT_FORM_COPY.withProfessional(professionalName)}
-      </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {APPOINTMENT_FORM_COPY.slotRecheck}
-      </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {APPOINTMENT_FORM_COPY.slotRecheck}
+        </p>
+      </div>
     </div>
   )
 }

@@ -24,6 +24,32 @@ pnpm lint           # correr antes de terminar cualquier tarea
 - **Tailwind v3**, no v4 (el `CLAUDE.md` de este proyecto puede decir v4 y estar equivocado).
 - El panel es **mobile-first**: la dueña lo usa desde el celular.
 
+## Skills (obligatorio en UI)
+
+Los skills no se disparan solos: leé el `SKILL.md` que corresponda **antes** de tocar UI.
+No cargues todos a la vez — elegí según la tabla. `design-system-eduno` y las reglas
+`ui-styling` / `ui-patterns` mandan sobre tokens y componentes; ningún skill puede inventar
+paletas ni primitivas que contradigan el DS.
+
+| Superficie / pedido | Skill (leé el SKILL.md) |
+|---|---|
+| Cualquier UI (criterios UX, a11y, stack React) | [ui-ux-pro-max](.agents/skills/ui-ux-pro-max/SKILL.md) — siempre, más el `search.py` |
+| Panel, agenda, settings, tablas, UI de producto | [interface-design](.agents/skills/interface-design/SKILL.md) |
+| Pasada anti-slop (spacing, jerarquía, tipo) | [baseline-ui](.agents/skills/baseline-ui/SKILL.md) |
+| Booking público, landing, marketing | [design-taste-frontend](.agents/skills/design-taste-frontend/SKILL.md) (Taste) + [frontend-design](.agents/skills/frontend-design/SKILL.md) |
+| Review contra guidelines web | [web-design-guidelines](.agents/skills/web-design-guidelines/SKILL.md) |
+| Redesign / polish de craft grande | [impeccable](.agents/skills/impeccable/SKILL.md) |
+
+`design-taste-frontend` es **Taste**: landings y páginas públicas, no dashboards. Para el
+panel usá `interface-design` + `baseline-ui`.
+
+```bash
+# cwd: nuvia-frontend — obligatorio en cualquier trabajo de UI
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<product industry keywords>" --design-system -p "Nuvi"
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<keyword>" --domain ux
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "<keyword>" --stack react
+```
+
 ## Reglas
 
 | Regla | Aplica a |
@@ -33,6 +59,7 @@ pnpm lint           # correr antes de terminar cualquier tarea
 | [.agents/rules/data-fetching.md](.agents/rules/data-fetching.md) | `src/features/**/services/**`, `src/lib/**` |
 | [.agents/rules/state.md](.agents/rules/state.md) | `src/**/*.{ts,tsx}` |
 | [.agents/rules/forms.md](.agents/rules/forms.md) | `src/**/*.tsx` |
+| [.agents/rules/ui-skills.md](.agents/rules/ui-skills.md) | `src/**/*.{tsx,css}` — ruteo de skills de UI |
 | [.agents/rules/ui-styling.md](.agents/rules/ui-styling.md) | `src/**/*.tsx` |
 | [.agents/rules/ui-depth-and-hierarchy.md](.agents/rules/ui-depth-and-hierarchy.md) | `src/**/*.tsx` |
 | [.agents/rules/ui-patterns.md](.agents/rules/ui-patterns.md) | `src/features/**/*.tsx`, `src/components/**/*.tsx` |

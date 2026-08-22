@@ -3,6 +3,7 @@ import {
   DndContext,
   KeyboardSensor,
   MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type DragEndEvent
@@ -17,9 +18,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Calendar,
   luxonLocalizer,
+  type DateHeaderProps,
   type HeaderProps,
-  type SlotInfo,
-  type ToolbarProps
+  type SlotInfo
 } from 'react-big-calendar'
 import withDragAndDrop, {
   type EventInteractionArgs,
@@ -38,15 +39,20 @@ import {
 } from '../../types'
 import { availableActions } from '../../utils/availableActions'
 import { canPerformService } from '../../utils/canPerformService'
+import { isServiceFocusDimmed } from '../../utils/isServiceFocusDimmed'
 import {
   AgendaDayHeader,
   AgendaEntryCard,
   AgendaEntryTooltip,
-  AgendaMonthEntryCard,
-  AgendaResourceHeader,
-  AgendaToolbar
+  AgendaMonthDayCell,
+  AgendaResourceHeader
 } from './components'
-import { AGENDA_MESSAGES, HOUR_HEIGHT_PX } from './constants'
+import {
+  AGENDA_MESSAGES,
+  COLUMN_DRAG_DELAY_MS,
+  COLUMN_DRAG_TOLERANCE_PX,
+  HOUR_HEIGHT_PX
+} from './constants'
 import {
   AgendaEntryKindEnum,
   type IAgendaCalendarProps,
@@ -58,6 +64,8 @@ import {
   isWorkingSlot,
   MoveDecisionEnum,
   toAgendaEntries,
+  toColumnLabels,
+  toMonthLoad,
   toMoveDecision,
   toProfessionalPreview,
   toSlotAnchor
@@ -101,6 +109,7 @@ export const AgendaCalendar = ({
   overviewAppointments = appointments,
   professionals,
   services = [],
+  focusServiceIds = [],
   blocks,
   timeZone,
   date,
@@ -127,10 +136,18 @@ export const AgendaCalendar = ({
     Boolean(onProfessionalReorder) &&
     professionals.length >= 2
 
-  // Mouse only: touch reorders from the sheet so column grips do not fight scrolling.
+  /* A finger holds the header to pick the column up, and swiping it still scrolls the day:
+   * the delay is what tells the two apart, so touch reorders in place instead of having to
+   * find the sheet. */
   const columnSensors = useSensors(
     useSensor(MouseSensor, {
-      activationConstraint: { distance: 8 }
+      activationConstraint: { distance: COLUMN_DRAG_TOLERANCE_PX }
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: {
+        delay: COLUMN_DRAG_DELAY_MS,
+        tolerance: COLUMN_DRAG_TOLERANCE_PX
+      }
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates
@@ -250,9 +267,13 @@ export const AgendaCalendar = ({
 
     // One reading of the clock for the whole team: columns should not disagree on "now".
     const now = toBusinessWallClock(new Date(), timeZone)
+    const columnLabels = toColumnLabels(
+      professionals.map(professional => professional.name)
+    )
 
-    return professionals.map(professional => ({
+    return professionals.map((professional, index) => ({
       ...professional,
+      columnLabel: columnLabels[index],
       preview: toProfessionalPreview({
         professional,
         services,
@@ -296,24 +317,34 @@ export const AgendaCalendar = ({
     return now
   }, [timeZone, min])
 
-  const eventPropGetter = useCallback((event: IAgendaEntry) => {
-    if (event.kind === AgendaEntryKindEnum.SELECTION) {
-      return { className: 'agenda-entry agenda-entry--selection' }
-    }
+  const eventPropGetter = useCallback(
+    (event: IAgendaEntry) => {
+      if (event.kind === AgendaEntryKindEnum.SELECTION) {
+        return { className: 'agenda-entry agenda-entry--selection' }
+      }
 
-    if (event.kind === AgendaEntryKindEnum.BLOCK) {
-      return { className: 'agenda-entry agenda-entry--block' }
-    }
+      if (event.kind === AgendaEntryKindEnum.BLOCK) {
+        return { className: 'agenda-entry agenda-entry--block' }
+      }
 
-    const status = event.appointment?.status
+      const status = event.appointment?.status
+      const outOfFocus =
+        event.appointment != null &&
+        isServiceFocusDimmed({
+          serviceId: event.appointment.service.id,
+          focusServiceIds
+        })
 
-    return {
-      className: cn(
-        'agenda-entry',
-        status && APPOINTMENT_STATUS_META[status].event
-      )
-    }
-  }, [])
+      return {
+        className: cn(
+          'agenda-entry',
+          status && APPOINTMENT_STATUS_META[status].event,
+          outOfFocus && 'agenda-entry--out-of-focus'
+        )
+      }
+    },
+    [focusServiceIds]
+  )
 
   const slotPropGetter = useCallback(
     (slot: Date, resourceId?: number | string) => {
@@ -350,6 +381,18 @@ export const AgendaCalendar = ({
     [onSelectAppointment, onSelectBlock]
   )
 
+  /* How full every day of the month is. Null outside the month view, which is what keeps
+   * it out of the identity of `components` below on the screen where that identity is
+   * expensive: in the month there are no resource headers to remount, so recomputing the
+   * cells when the data changes costs a repaint of a static grid and nothing else. */
+  const monthLoad = useMemo(
+    () =>
+      view === AgendaViewEnum.MONTH
+        ? toMonthLoad({ appointments, timeZone })
+        : null,
+    [view, appointments, timeZone]
+  )
+
   /* The library only hands its own props to these, so whatever else they need has to be
    * closed over here. Which makes the identity of this object load-bearing: a new function
    * is a new component type, and the grid drops everything it had mounted — the picture of
@@ -362,9 +405,6 @@ export const AgendaCalendar = ({
 
   const components = useMemo(
     () => ({
-      toolbar: (props: ToolbarProps<IAgendaEntry, IAgendaResource>) => (
-        <AgendaToolbar {...props} getNow={getNow} />
-      ),
       event: (props: { event: IAgendaEntry }) => (
         <AgendaEntryTooltip event={props.event}>
           <AgendaEntryCard
@@ -388,17 +428,29 @@ export const AgendaCalendar = ({
         )
       },
       month: {
-        event: (props: { event: IAgendaEntry }) => (
-          <AgendaEntryTooltip event={props.event}>
-            <AgendaMonthEntryCard
-              event={props.event}
-              showProfessional={showProfessional}
-            />
-          </AgendaEntryTooltip>
+        dateHeader: ({ label, date: day, isOffRange, onDrillDown }: DateHeaderProps) => (
+          <AgendaMonthDayCell
+            label={label}
+            date={day}
+            isOffRange={isOffRange}
+            isToday={DateTime.fromJSDate(day).hasSame(
+              DateTime.fromJSDate(getNow()),
+              'day'
+            )}
+            load={monthLoad?.get(DateTime.fromJSDate(day).toISODate() ?? '')}
+            onOpenDay={onDrillDown}
+          />
         )
       }
     }),
-    [getNow, selectProfessional, showProfessional, isDense, canReorderColumns]
+    [
+      getNow,
+      selectProfessional,
+      showProfessional,
+      isDense,
+      canReorderColumns,
+      monthLoad
+    ]
   )
 
   const handleDrillDown = useCallback(
@@ -472,6 +524,9 @@ export const AgendaCalendar = ({
         date={date}
         view={view}
         views={[AgendaViewEnum.DAY, AgendaViewEnum.WEEK, AgendaViewEnum.MONTH]}
+        /* The day and the view are chosen in `AgendaBar`, above the card, together with
+         * the filters. The library keeps drawing the grid and nothing else. */
+        toolbar={false}
         onNavigate={onDateChange}
         onView={nextView => onViewChange(nextView as AgendaViewEnum)}
         /* The day number is already a button in the library; taking over the drill-down
@@ -529,8 +584,6 @@ export const AgendaCalendar = ({
         isReordering && 'agenda-calendar--reordering',
         blockedProfessionalIds && 'agenda-calendar--moving'
       )}
-      // How wide the day has to be to give every professional a column worth reading.
-      style={{ ['--agenda-columns' as string]: professionals.length }}
     >
       {isLoading && (
         <div
@@ -541,12 +594,6 @@ export const AgendaCalendar = ({
           <span className="block h-full w-1/3 animate-[agenda-loading_1.2s_ease-in-out_infinite] bg-primary" />
           <span className="sr-only">{AGENDA_COPY.loadingStatus}</span>
         </div>
-      )}
-
-      {isMultiColumn && (
-        <p className="agenda-scroll-hint pointer-events-none absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full bg-card/95 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
-          {AGENDA_COPY.scrollColumnsHint(professionals.length)}
-        </p>
       )}
 
       {/* The hatching over the closed columns needs one line to be read as a rule and not

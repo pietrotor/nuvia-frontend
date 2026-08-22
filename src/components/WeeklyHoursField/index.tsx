@@ -1,4 +1,4 @@
-import { Input, Label, Switch } from 'design-system-eduno'
+import { ErrorField, Input, Label, Switch } from 'design-system-eduno'
 import {
   Controller,
   type Control,
@@ -97,6 +97,7 @@ export const WeeklyHoursField = <T extends FieldValues>({
                   {isOpen && shift ? (
                     <div className="flex items-center gap-2">
                       <Input
+                        id={`${String(name)}-${day}-start`}
                         type="time"
                         value={shift.start}
                         disabled={disabled}
@@ -104,9 +105,12 @@ export const WeeklyHoursField = <T extends FieldValues>({
                           setDay(day, { ...shift, start: event.target.value })
                         }
                         className="w-[7.5rem]"
+                        hasError={Boolean(fieldState.error)}
+                        aria-invalid={Boolean(fieldState.error)}
                       />
                       <span className="text-sm text-muted-foreground">a</span>
                       <Input
+                        id={`${String(name)}-${day}-end`}
                         type="time"
                         value={shift.end}
                         disabled={disabled}
@@ -114,6 +118,8 @@ export const WeeklyHoursField = <T extends FieldValues>({
                           setDay(day, { ...shift, end: event.target.value })
                         }
                         className="w-[7.5rem]"
+                        hasError={Boolean(fieldState.error)}
+                        aria-invalid={Boolean(fieldState.error)}
                       />
                     </div>
                   ) : (
@@ -122,11 +128,9 @@ export const WeeklyHoursField = <T extends FieldValues>({
                 </div>
               )
             })}
-            {fieldState.error?.message ? (
-              <p className="pt-3 text-sm text-destructive">
-                {fieldState.error.message}
-              </p>
-            ) : null}
+            <div className="pt-2">
+              <ErrorField error={fieldState.error?.message} />
+            </div>
           </div>
         )
       }}

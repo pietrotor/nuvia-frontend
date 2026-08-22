@@ -30,9 +30,15 @@ const toObjectUrl = async (url: string): Promise<string> => {
 export const useAuthenticatedImage = (
   avatarUrl: string | null | undefined
 ): string | null => {
+  return useAuthenticatedImageQuery(avatarUrl).src
+}
+
+export const useAuthenticatedImageQuery = (
+  avatarUrl: string | null | undefined
+) => {
   const isDirect = Boolean(avatarUrl && isDirectSrc(avatarUrl))
 
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: [AUTHENTICATED_IMAGE_QUERY_KEY, avatarUrl],
     queryFn: () => toObjectUrl(avatarUrl as string),
     enabled: Boolean(avatarUrl) && !isDirect,
@@ -40,9 +46,12 @@ export const useAuthenticatedImage = (
     gcTime: Infinity
   })
 
-  if (isDirect) return avatarUrl ?? null
-
-  return data ?? null
+  return {
+    src: isDirect ? (avatarUrl ?? null) : (query.data ?? null),
+    isLoading: !isDirect && query.isLoading,
+    isError: !isDirect && query.isError,
+    retry: query.refetch
+  }
 }
 
 /**

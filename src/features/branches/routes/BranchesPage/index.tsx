@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ResourceListPage } from '@/components/ResourceListPage'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useResourceTable } from '@/hooks/useResourceTable'
 import { routerManager } from '@/routes'
@@ -15,6 +16,7 @@ import { useBranches, useUpdateBranch } from '../../services'
 import type { IBranch } from '../../types'
 
 export const BranchesPage = () => {
+  const { countryCode } = useBusinessCountry()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const branchesQuery = useBranches()
   const updateMutation = useUpdateBranch()
@@ -23,7 +25,10 @@ export const BranchesPage = () => {
     null
   )
 
-  const searchFields = useMemo(() => [(branch: IBranch) => branch.name], [])
+  const searchFields = useMemo(
+    () => [(branch: IBranch) => branch.name, (branch: IBranch) => branch.phone],
+    []
+  )
 
   const sortAccessors = useMemo(
     () => ({
@@ -38,7 +43,8 @@ export const BranchesPage = () => {
     data: branchesQuery.data,
     searchFields,
     sortAccessors,
-    searchLabel: BRANCHES_COPY.searchLabel
+    searchLabel: BRANCHES_COPY.searchLabel,
+    phoneCountry: countryCode
   })
 
   const openCreate = useCallback(
@@ -57,7 +63,8 @@ export const BranchesPage = () => {
 
   const columns = useBranchColumns({
     onEdit: openEdit,
-    onDeactivate: setBranchToDeactivate
+    onDeactivate: setBranchToDeactivate,
+    businessCountry: countryCode
   })
 
   const deactivate = async () => {

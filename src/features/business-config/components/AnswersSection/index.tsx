@@ -110,12 +110,13 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
                     <SettingsField
                       htmlFor={`faq-question-${index}`}
                       label={fields.faqQuestion}
-                      error={fieldState.error?.message}
                     >
                       <Input
                         id={`faq-question-${index}`}
                         {...field}
                         disabled={isPending}
+                        error={fieldState.error?.message}
+                        hasError={Boolean(fieldState.error)}
                       />
                     </SettingsField>
                   )}
@@ -129,13 +130,14 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
                     <SettingsField
                       htmlFor={`faq-answer-${index}`}
                       label={fields.faqAnswer}
-                      error={fieldState.error?.message}
                     >
                       <Textarea
                         id={`faq-answer-${index}`}
                         {...field}
                         disabled={isPending}
                         rows={3}
+                        error={fieldState.error?.message}
+                        hasError={Boolean(fieldState.error)}
                       />
                     </SettingsField>
                   )}
@@ -171,7 +173,6 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
             htmlFor="config-business-notes"
             label={fields.businessNotes.label}
             hint={fields.businessNotes.hint}
-            error={fieldState.error?.message}
           >
             <Textarea
               id="config-business-notes"
@@ -180,6 +181,8 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
               rows={4}
               maxLength={MAX_BUSINESS_NOTES_LENGTH}
               placeholder={fields.businessNotes.placeholder}
+              error={fieldState.error?.message}
+              hasError={Boolean(fieldState.error)}
             />
           </SettingsField>
         )}

@@ -12,9 +12,11 @@ import {
 } from 'design-system-eduno'
 import { Controller, useForm } from 'react-hook-form'
 
+import { PhoneE164Field } from '@/components/PhoneE164Field'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
-import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
+import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
 import { BRANCHES_COPY } from '../../constants'
 import { useUpdateBranch } from '../../services'
@@ -29,13 +31,14 @@ const toFormValues = (branch: IBranch): IBranchDataFormValues => ({
   slug: branch.slug,
   address: branch.address ?? '',
   mapsUrl: branch.mapsUrl ?? '',
-  phone: branch.phone ?? '',
+  phone: branch.phone ?? null,
   timezone: branch.timezone ?? '',
   isPrimary: branch.isPrimary
 })
 
 export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
   const { addSuccessNotification, addErrorNotification } = useNotifications()
+  const { countryCode, isReady } = useBusinessCountry()
   const updateMutation = useUpdateBranch()
 
   const form = useForm<IBranchDataFormValues>({
@@ -52,7 +55,7 @@ export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
           slug: values.slug.trim() || undefined,
           address: values.address.trim() || null,
           mapsUrl: values.mapsUrl.trim() || null,
-          phone: values.phone.trim() || null,
+          ...(form.formState.dirtyFields.phone ? { phone: values.phone } : {}),
           timezone: values.timezone.trim() || null,
           isPrimary: values.isPrimary
         }
@@ -77,6 +80,7 @@ export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
       </CardHeader>
 
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           void submit()
@@ -90,19 +94,18 @@ export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
               required: MESSAGE_VALIDATION_ERRORS.required,
               minLength: {
                 value: 2,
-                message: MESSAGE_VALIDATION_ERRORS.required
+                message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
               }
             }}
             render={({ field, fieldState }) => (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="branch-name">{BRANCHES_COPY.fields.name}</Label>
-                <Input id="branch-name" {...field} disabled={isPending} />
-                {fieldState.error?.message ? (
-                  <p className="text-sm text-destructive">
-                    {fieldState.error.message}
-                  </p>
-                ) : null}
-              </div>
+              <Input
+                id="branch-name"
+                label={BRANCHES_COPY.fields.name}
+                {...field}
+                disabled={isPending}
+                error={fieldState.error?.message}
+                hasError={Boolean(fieldState.error)}
+              />
             )}
           />
 
@@ -111,25 +114,20 @@ export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
             name="slug"
             rules={{
               pattern: {
-                value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                message: MESSAGE_VALIDATION_ERRORS.invalidField
+                value: PATTERNS.slug,
+                message: MESSAGE_VALIDATION_ERRORS.invalidSlug
               }
             }}
             render={({ field, fieldState }) => (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="branch-slug">{BRANCHES_COPY.fields.slug}</Label>
-                <Input
-                  id="branch-slug"
-                  {...field}
-                  disabled={isPending}
-                  placeholder="centro"
-                />
-                {fieldState.error?.message ? (
-                  <p className="text-sm text-destructive">
-                    {fieldState.error.message}
-                  </p>
-                ) : null}
-              </div>
+              <Input
+                id="branch-slug"
+                label={BRANCHES_COPY.fields.slug}
+                {...field}
+                disabled={isPending}
+                placeholder="centro"
+                error={fieldState.error?.message}
+                hasError={Boolean(fieldState.error)}
+              />
             )}
           />
 
@@ -167,17 +165,22 @@ export const BranchDataSection = ({ branch }: IBranchDataSectionProps) => {
           <Controller
             control={form.control}
             name="phone"
-            render={({ field }) => (
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="branch-phone">{BRANCHES_COPY.fields.phone}</Label>
-                <Input
+            render={({ field }) => {
+              const isPhoneBlocked = !isReady && !field.value
+
+              return (
+                <PhoneE164Field
                   id="branch-phone"
-                  {...field}
-                  disabled={isPending}
-                  placeholder="+59170000000"
+                  label={BRANCHES_COPY.fields.phone}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  defaultCountry={countryCode}
+                  disabled={isPending || isPhoneBlocked}
+                  countrySelectorDisabled={isPhoneBlocked}
                 />
-              </div>
-            )}
+              )
+            }}
           />
 
           <Controller

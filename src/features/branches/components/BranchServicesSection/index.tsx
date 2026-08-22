@@ -6,7 +6,6 @@ import {
   CardHeader,
   CardTitle,
   Input,
-  Label,
   Selector
 } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
@@ -19,7 +18,7 @@ import { useServices, type IService } from '@/features/services'
 import { useNotifications } from '@/hooks/useNotifications'
 import { formatMoney } from '@/utils/formatMoney'
 import { getApiError } from '@/utils/getApiError'
-import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
+import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
 import { BRANCHES_COPY } from '../../constants'
 import {
@@ -192,6 +191,7 @@ export const BranchServicesSection = ({
 
           {availableServices.length > 0 ? (
             <form
+              noValidate
               onSubmit={event => {
                 event.preventDefault()
                 void offer()
@@ -220,21 +220,23 @@ export const BranchServicesSection = ({
               <Controller
                 control={form.control}
                 name="priceOverride"
-                render={({ field }) => (
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="branch-service-price">
-                      {BRANCHES_COPY.fields.priceOverride}
-                    </Label>
-                    <Input
-                      id="branch-service-price"
-                      {...field}
-                      disabled={isOfferPending}
-                      placeholder="140.00"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                      {BRANCHES_COPY.services.catalogPrice}
-                    </p>
-                  </div>
+                rules={{
+                  pattern: {
+                    value: PATTERNS.optionalDecimalMoney,
+                    message: MESSAGE_VALIDATION_ERRORS.invalidField
+                  }
+                }}
+                render={({ field, fieldState }) => (
+                  <Input
+                    id="branch-service-price"
+                    label={BRANCHES_COPY.fields.priceOverride}
+                    {...field}
+                    disabled={isOfferPending}
+                    placeholder="140.00"
+                    description={BRANCHES_COPY.services.catalogPrice}
+                    error={fieldState.error?.message}
+                    hasError={Boolean(fieldState.error)}
+                  />
                 )}
               />
 

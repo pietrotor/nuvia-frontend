@@ -1,3 +1,5 @@
+import type { CountryCode } from 'libphonenumber-js'
+
 import type { IAgentTracedConversation } from '../../../types'
 
 export interface IConversationListProps {
@@ -9,4 +11,5 @@ export interface IConversationListProps {
   isLoading: boolean
   isError: boolean
   onRetry: () => void
+  businessCountry: CountryCode
 }

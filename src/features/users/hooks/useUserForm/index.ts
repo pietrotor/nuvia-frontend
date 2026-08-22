@@ -5,7 +5,11 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
 
 import { USERS_COPY } from '../../constants'
-import { useCreateUser, useUpdateUserRole } from '../../services'
+import {
+  useCreateUser,
+  useUpdateUserContact,
+  useUpdateUserRole
+} from '../../services'
 import type {
   ICreateUserPayload,
   ITenantUser,
@@ -18,7 +22,7 @@ const DEFAULT_CREATE_VALUES: IUserFormValues = {
   name: '',
   email: '',
   password: '',
-  phone: '',
+  phone: null,
   role: UserRoleEnum.STAFF
 }
 
@@ -29,7 +33,7 @@ const toCreateValues = (user?: ITenantUser | null): IUserFormValues => {
     name: user.name,
     email: user.email,
     password: '',
-    phone: user.phone ?? '',
+    phone: user.phone ?? null,
     role: user.role as TTenantUserRole
   }
 }
@@ -46,8 +50,7 @@ const toCreatePayload = (values: IUserFormValues): ICreateUserPayload => {
     role: values.role
   }
 
-  const phone = values.phone.trim()
-  if (phone) payload.phone = phone
+  if (values.phone) payload.phone = values.phone
 
   return payload
 }
@@ -61,6 +64,7 @@ export const useUserForm = ({ user, onSaved }: IUseUserFormOptions) => {
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const createMutation = useCreateUser()
   const updateRoleMutation = useUpdateUserRole()
+  const updateContactMutation = useUpdateUserContact()
 
   const isEditing = Boolean(user)
 
@@ -69,12 +73,20 @@ export const useUserForm = ({ user, onSaved }: IUseUserFormOptions) => {
     values: isEditing ? undefined : toCreateValues(user)
   })
 
+  const editForm = useForm<IUserFormValues>({
+    defaultValues: toCreateValues(user),
+    values: isEditing ? toCreateValues(user) : undefined
+  })
+
   const roleForm = useForm<IUserRoleFormValues>({
     defaultValues: toRoleValues(user),
     values: isEditing ? toRoleValues(user) : undefined
   })
 
-  const isPending = createMutation.isPending || updateRoleMutation.isPending
+  const isPending =
+    createMutation.isPending ||
+    updateRoleMutation.isPending ||
+    updateContactMutation.isPending
 
   const submitCreate = createForm.handleSubmit(async values => {
     try {
@@ -86,14 +98,37 @@ export const useUserForm = ({ user, onSaved }: IUseUserFormOptions) => {
     }
   })
 
-  const submitRole = roleForm.handleSubmit(async values => {
+  const submitEdit = editForm.handleSubmit(async values => {
     if (!user) return
+    if (!(await roleForm.trigger())) return
 
     try {
-      await updateRoleMutation.mutateAsync({
-        id: user.id,
-        payload: { role: values.role }
-      })
+      const tasks: Promise<unknown>[] = []
+
+      if (roleForm.formState.dirtyFields.role) {
+        tasks.push(
+          updateRoleMutation.mutateAsync({
+            id: user.id,
+            payload: { role: roleForm.getValues('role') }
+          })
+        )
+      }
+
+      if (editForm.formState.dirtyFields.phone) {
+        tasks.push(
+          updateContactMutation.mutateAsync({
+            id: user.id,
+            payload: { phone: values.phone }
+          })
+        )
+      }
+
+      if (tasks.length === 0) {
+        onSaved()
+        return
+      }
+
+      await Promise.all(tasks)
       addSuccessNotification(USERS_COPY.updated)
       onSaved()
     } catch (error) {
@@ -101,10 +136,11 @@ export const useUserForm = ({ user, onSaved }: IUseUserFormOptions) => {
     }
   })
 
-  const submit = isEditing ? submitRole : submitCreate
+  const submit = isEditing ? submitEdit : submitCreate
 
   return {
     createForm,
+    editForm,
     roleForm,
     submit,
     isPending,

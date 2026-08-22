@@ -202,7 +202,16 @@ Prefer `design-system-eduno` primitives (`Button`, `Input`, `Drawer`/`Sheet`, `D
 
 **Catalogue tables.** Every list page renders through `ResourceListPage`, which keeps one Add in the header, an `EmptyState` for the empty catalogue, and a single `DataTable`. Sortable columns come from the `sortAccessors` passed to `useResourceTable` — there is no second place to declare them, and the sort lives in the URL. Rows fade in only on first paint and when the page or the sort changes; a background refetch keeps the rows on screen and reports itself with a hairline progress bar, never by swapping the table for skeletons.
 
-**Catalogue cards.** A catalogue is a card grid only when the row is about a *person* and the question is "who is available and what do they do" (today: the team). The professional card is the panel interpretation of an editorial profile, kept light: the portrait is centred at the top on a radial halo of the person's identity tint, framed by a white halo ring that carries the card shadow; the name and service expertise are centred under it; and the operational facts — today's shift as the information hero, then appointment load and the weekly pattern — are aligned to the edges so they compare card to card. A labelled `success` presence dot marks "works today". The card spends exactly one line, seating the actions as a footer. The whole card is a link to the ficha; editar and desactivar stay visible above it, never behind a hover. Reference: `features/professionals/components/ProfessionalCard`.
+**People catalogues.** A team is one roster surface, not a grid of profile cards. Each professional is a divided row anchored by the identity-tinted avatar, with the name and service expertise beside it. Operational facts align in shared columns on wide desks so the owner can compare the whole team without scanning separate boxes, and each column is named by what it answers rather than by its own shorthand: "Hoy" carries the shift and the day's booked appointments as one cell — a bare time range and a bare number each need the other to mean anything — and the seven letters are labelled "Días que atiende". A branch column exists only while the roster is showing every branch, because inside one branch the answer is the same for every row; its label carries the branch icon so the names underneath can stay plain values. Every day in the week strip opens the same tooltip: the day as heading and the shift below it, one line per branch only when there is more than one to tell apart, never a range invented out of two. On phones and compact workspaces the same row becomes a two-column reading order: identity first, today and load as a pair, then week and actions. A labelled `success` dot means "works today"; inactive people lose their tint and carry a text badge. The entire row opens the ficha, while editar, reactivar, and desactivar remain visible, 44px-tall controls above the link overlay. Reference: `features/professionals/components/ProfessionalRow`.
+
+**Branch context.** A business with several locations has to answer "which one am I looking at?"
+before anything else on the screen means something, and it answers it with one glyph — the same
+`Building2` the sidebar gives to Sucursales — wherever a branch is named. `BranchSelector` puts it in
+the trigger and in every option, so the control says what it switches before it is opened, and no
+screen assembles its own `Selector` out of branch names. `BranchTag` is the read-only side of the
+same idea: icon plus name in muted `text-xs`, extra locations collapsed into a `+N` with the rest on
+hover. Belonging is metadata, not status, so it never borrows the outlined badge that means activo /
+inactivo. Reference: `components/BranchSelector`, `components/BranchTag`.
 
 **Form drawers.** A form that asks more than one thing is grouped with `DetailSection`, the same
 heading used in the fichas (`text-xs` uppercase muted, action to its right), and sections are told
@@ -213,6 +222,12 @@ control that took it: `text-base` semibold for the answer, `text-sm` muted under
 in the section action. Buttons live in the `footer` of the `Drawer`, so they stay reachable while the
 form scrolls, with the summary of what is about to be saved — or the one thing still missing, which
 is why the button is off — to their left.
+
+**Drawers on a phone.** Below `sm` a drawer is a bottom sheet: it rises from the bottom edge with a
+grab bar on top, rounded top corners, and it is pushed back down from that top area — grab bar or
+header — the way a native sheet behaves. The last row of the panel clears the home indicator with
+`pb-[max(1rem,env(safe-area-inset-bottom))]`. The `Drawer` of the design system does this on its own;
+a hand-rolled `Sheet` gets there with `side="bottom"`, `SheetGrabber` and `useDragToDismiss`.
 
 **Hover previews.** When a card has to drop information for lack of room — an agenda entry that
 only fits a name — the rest is offered on hover with the `panel` variant of `Tooltip`: read-only,

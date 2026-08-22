@@ -1,8 +1,10 @@
 export interface IClient {
   id: string
-  name: string
-  // E.164, the same shape WhatsApp uses.
-  phoneE164: string
+  name: string | null
+  // E.164, the same shape WhatsApp uses. Null for attendees booked without a phone.
+  phoneE164: string | null
+  /** WhatsApp pushName only — never the confirmed name. */
+  whatsappProfileName?: string | null
   email?: string | null
   birthDate?: string | null
   identificationType?: string | null
@@ -13,7 +15,7 @@ export interface IClient {
 
 export interface ICreateClientPayload {
   name: string
-  phoneE164: string
+  phoneE164?: string | null
   email?: string | null
   birthDate?: string | null
   identificationType?: string | null
@@ -26,7 +28,7 @@ export type TUpdateClientPayload = Partial<ICreateClientPayload>
 
 export interface IClientFormValues {
   name: string
-  phoneE164: string
+  phoneE164: string | null | null
   email: string
   birthDate: string
   identificationType: string

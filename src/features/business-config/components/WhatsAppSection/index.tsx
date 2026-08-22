@@ -1,12 +1,14 @@
-import { Badge, Button, Input, Skeleton } from 'design-system-eduno'
+import { Badge, Button, Skeleton } from 'design-system-eduno'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { StatusBadge } from '@/components/StatusBadge'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
-import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
 import { BUSINESS_CONFIG_COPY } from '../../constants'
 import { useWhatsAppLinking } from '../../hooks/useWhatsAppLinking'
@@ -25,6 +27,7 @@ import { toWhatsAppFormValues } from './utils/toWhatsAppFormValues'
 export const WhatsAppSection = ({ config }: ISettingsSectionProps) => {
   const { fields, sections, whatsappLink } = BUSINESS_CONFIG_COPY
   const { addSuccessNotification, addErrorNotification } = useNotifications()
+  const { countryCode, isReady } = useBusinessCountry()
   const updateMutation = useUpdateBusinessConfig()
   const [confirmDisconnect, setConfirmDisconnect] = useState(false)
 
@@ -36,9 +39,11 @@ export const WhatsAppSection = ({ config }: ISettingsSectionProps) => {
   })
 
   const submit = form.handleSubmit(async values => {
+    if (!form.formState.dirtyFields.whatsappPhone) return
+
     try {
       await updateMutation.mutateAsync({
-        whatsappPhone: values.whatsappPhone.trim() || null
+        whatsappPhone: values.whatsappPhone
       })
       form.reset(values)
       addSuccessNotification(BUSINESS_CONFIG_COPY.saved)
@@ -110,40 +115,41 @@ export const WhatsAppSection = ({ config }: ISettingsSectionProps) => {
 
         {linking.connected ? (
           <SettingsField label={whatsappLink.connectedPhoneLabel}>
-            <p className="text-sm text-foreground">
-              {linking.status?.phoneNumber ??
-                config.whatsappPhone ??
-                BUSINESS_CONFIG_COPY.whatsappDisconnected}
-            </p>
+            <PhoneDisplay
+              phoneE164={linking.status?.phoneNumber ?? config.whatsappPhone}
+              businessCountry={countryCode}
+              className="text-sm text-foreground"
+            />
           </SettingsField>
         ) : (
           <Controller
             control={form.control}
             name="whatsappPhone"
-            rules={{
-              pattern: {
-                value: PATTERNS.optionalPhoneE164,
-                message: MESSAGE_VALIDATION_ERRORS.invalidPhone
-              }
+            render={({ field, fieldState }) => {
+              const isPhoneBlocked = !isReady && !field.value
+
+              return (
+                <SettingsField
+                  htmlFor="config-whatsapp-phone"
+                  label={fields.whatsappPhone.label}
+                  hint={fields.whatsappPhone.hint}
+                >
+                  <PhoneE164Field
+                    id="config-whatsapp-phone"
+                    label=""
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    defaultCountry={countryCode}
+                    disabled={
+                      isPending || linking.phase === 'pairing' || isPhoneBlocked
+                    }
+                    countrySelectorDisabled={isPhoneBlocked}
+                    error={fieldState.error?.message}
+                  />
+                </SettingsField>
+              )
             }}
-            render={({ field, fieldState }) => (
-              <SettingsField
-                htmlFor="config-whatsapp-phone"
-                label={fields.whatsappPhone.label}
-                hint={fields.whatsappPhone.hint}
-                error={fieldState.error?.message}
-              >
-                <Input
-                  id="config-whatsapp-phone"
-                  type="tel"
-                  inputMode="tel"
-                  {...field}
-                  disabled={isPending || linking.phase === 'pairing'}
-                  placeholder={fields.whatsappPhone.placeholder}
-                  className="sm:max-w-xs"
-                />
-              </SettingsField>
-            )}
           />
         )}
 

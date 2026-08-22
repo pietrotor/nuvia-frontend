@@ -1,6 +1,7 @@
-import { Button, DatePicker, Drawer, Input, Selector } from 'design-system-eduno'
+import { Button, DatePicker, Input, Selector } from 'design-system-eduno'
 import { useMemo } from 'react'
 
+import { DrawerLayerId, StackedDrawer } from '@/components'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
@@ -19,7 +20,7 @@ export const ScheduleBlockFormDrawer = ({
   onClose
 }: IScheduleBlockFormDrawerProps) => {
   const overlay = useAnimatedOverlay({ onClose })
-  const { form, values, setProfessionalId, setDate, setReason, submit, isPending, canSubmit } =
+  const { form, values, setProfessionalId, setDate, setReason, submit, isPending } =
     useScheduleBlockForm({ timeZone, origin, onCreated: overlay.close })
 
   const professionalOptions = useMemo(
@@ -31,7 +32,8 @@ export const ScheduleBlockFormDrawer = ({
   )
 
   return (
-    <Drawer
+    <StackedDrawer
+      layerId={DrawerLayerId.ScheduleBlockForm}
       open={overlay.isOpen}
       onOpenChange={open => !open && overlay.close()}
       title="Bloquear horario"
@@ -39,6 +41,7 @@ export const ScheduleBlockFormDrawer = ({
       size="sm"
     >
       <form
+        noValidate
         onSubmit={event => {
           event.preventDefault()
           submit()
@@ -65,15 +68,20 @@ export const ScheduleBlockFormDrawer = ({
             {...form.register('startTime', {
               required: MESSAGE_VALIDATION_ERRORS.required
             })}
+            error={form.formState.errors.startTime?.message}
+            hasError={Boolean(form.formState.errors.startTime)}
           />
           <Input
             label="Hasta"
             type="time"
             {...form.register('endTime', {
-              required: MESSAGE_VALIDATION_ERRORS.required
+              required: MESSAGE_VALIDATION_ERRORS.required,
+              validate: endTime =>
+                form.getValues('startTime') < endTime ||
+                MESSAGE_VALIDATION_ERRORS.invalidRange
             })}
-            error={!canSubmit ? MESSAGE_VALIDATION_ERRORS.invalidRange : undefined}
-            hasError={!canSubmit}
+            error={form.formState.errors.endTime?.message}
+            hasError={Boolean(form.formState.errors.endTime)}
           />
         </div>
 
@@ -104,7 +112,7 @@ export const ScheduleBlockFormDrawer = ({
         <div className="flex flex-col gap-2 border-t border-border pt-4">
           <Button
             type="submit"
-            disabled={!canSubmit || isPending}
+            disabled={isPending}
             isLoading={isPending}
             fullWidth
           >
@@ -121,6 +129,6 @@ export const ScheduleBlockFormDrawer = ({
           </Button>
         </div>
       </form>
-    </Drawer>
+    </StackedDrawer>
   )
 }

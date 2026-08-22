@@ -154,6 +154,7 @@ export const BranchTeamSection = ({ branchId }: IBranchTeamSectionProps) => {
 
           {availableProfessionals.length > 0 ? (
             <form
+              noValidate
               onSubmit={event => {
                 event.preventDefault()
                 void assign()

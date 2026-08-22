@@ -73,10 +73,13 @@ export const ACTIVE_AGENDA_STATUSES: AppointmentStatusEnum[] =
  * Day, view, filters and the appointment/block being composed live in the URL so a
  * receptionist can share or reload the exact screen she is looking at.
  *
- * Professional, service and status filters travel to the API as arrays. Empty means
- * "no restriction" for professionals/services, and the default active set for statuses.
- * A slot is stored as wall-clock text, not an instant: these synthetic Dates only tell the
- * calendar where to paint in the business day and must never be sent directly to the API.
+ * Professional and status filters travel to the API as arrays. Service ids stay in the
+ * URL as a booking focus: they narrow columns to who performs those services and dim
+ * other appointments on the grid, without hiding occupancy from the list query. Empty
+ * means "no restriction" for professionals/services, and the default active set for
+ * statuses. A slot is stored as wall-clock text, not an instant: these synthetic Dates
+ * only tell the calendar where to paint in the business day and must never be sent
+ * directly to the API.
  */
 export const useAgendaFilters = (timeZone: string) => {
   const [searchParams, setSearchParams] = useSearchParams()

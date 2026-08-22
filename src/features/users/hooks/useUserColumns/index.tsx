@@ -1,13 +1,15 @@
 import { Badge, type TColumnDef } from 'design-system-eduno'
 import { useMemo } from 'react'
 
-import { StatusBadge } from '@/components/StatusBadge'
 import {
+  IdentityCell,
   InitialsAvatar,
+  MutedTextCell,
   PhoneCell,
-  PrimarySecondaryCell,
-  RowActions
+  RowActions,
+  StatusCell
 } from '@/components/table-cells'
+import type { CountryCode } from 'libphonenumber-js'
 
 import { USER_ROLE_LABELS, USERS_COPY } from '../../constants'
 import type { ITenantUser, TTenantUserRole } from '../../types'
@@ -16,12 +18,14 @@ interface IUseUserColumnsOptions {
   currentUserId: string | undefined
   onEdit: (user: ITenantUser) => void
   onDeactivate: (user: ITenantUser) => void
+  businessCountry?: CountryCode
 }
 
 export const useUserColumns = ({
   currentUserId,
   onEdit,
-  onDeactivate
+  onDeactivate,
+  businessCountry
 }: IUseUserColumnsOptions): TColumnDef<ITenantUser>[] => {
   return useMemo(
     () => [
@@ -29,13 +33,20 @@ export const useUserColumns = ({
         id: 'name',
         accessorKey: 'name',
         header: USERS_COPY.columns.name,
+        meta: { pinned: 'left' },
+        minSize: 200,
         cell: ({ row }) => (
-          <PrimarySecondaryCell
+          <IdentityCell
             leading={<InitialsAvatar name={row.original.name} />}
             primary={row.original.name}
-            secondary={row.original.email}
           />
         )
+      },
+      {
+        /** Email was the name's subtitle; as a column it is searchable by eye. */
+        id: 'email',
+        header: USERS_COPY.columns.email,
+        cell: ({ row }) => <MutedTextCell>{row.original.email}</MutedTextCell>
       },
       {
         id: 'phone',
@@ -43,6 +54,7 @@ export const useUserColumns = ({
         cell: ({ row }) => (
           <PhoneCell
             phoneE164={row.original.phone}
+            businessCountry={businessCountry}
             emptyLabel={USERS_COPY.noPhone}
           />
         )
@@ -60,18 +72,22 @@ export const useUserColumns = ({
       {
         id: 'status',
         header: USERS_COPY.columns.status,
-        cell: ({ row }) => <StatusBadge isActive={row.original.isActive} />
+        cell: ({ row }) => <StatusCell isActive={row.original.isActive} />
       },
       {
         id: 'actions',
-        header: USERS_COPY.columns.actions,
+        header: () => (
+          <span className="sr-only">{USERS_COPY.columns.actions}</span>
+        ),
         enableHiding: false,
+        meta: { align: 'right', headerLabel: USERS_COPY.columns.actions },
         cell: ({ row }) => {
           const user = row.original
           const isSelf = user.id === currentUserId
 
           return (
             <RowActions
+              menuLabel={USERS_COPY.actionsMenu}
               editLabel={USERS_COPY.edit}
               onEdit={() => onEdit(user)}
               editDisabled={!user.isActive}
@@ -83,6 +99,6 @@ export const useUserColumns = ({
         }
       }
     ],
-    [currentUserId, onDeactivate, onEdit]
+    [currentUserId, onDeactivate, onEdit, businessCountry]
   )
 }

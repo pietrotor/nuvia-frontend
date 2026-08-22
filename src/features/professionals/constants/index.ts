@@ -1,24 +1,36 @@
 export const PROFESSIONALS_COPY = {
   title: 'Profesionales',
-  description: 'El equipo que se agenda en la sucursal activa.',
+  description: 'Todo el equipo del negocio y dónde atiende.',
+  branchDescription: (branchName: string) =>
+    `El equipo asignado a ${branchName}.`,
   add: 'Agregar profesional',
   edit: 'Editar profesional',
   createTitle: 'Nuevo profesional',
   editTitle: 'Editar profesional',
-  createDescription: 'Nombre y horario semanal en la sucursal activa.',
-  editDescription: 'Los cambios aplican a las próximas citas de esta sucursal.',
+  createDescription: (branchName: string) =>
+    `Nombre y horario semanal en ${branchName}.`,
+  editDescription: (branchName: string) =>
+    `Los cambios de horario aplican a las próximas citas de ${branchName}.`,
   save: 'Guardar',
   created: 'Agregamos al profesional.',
   updated: 'Guardamos al profesional.',
   deactivated: 'Desactivamos al profesional.',
+  reactivated: 'Reactivamos al profesional.',
+  assignmentsReactivated: (count: number) =>
+    count > 1
+      ? `Volvimos a asignarlo a ${count} sucursales.`
+      : 'Volvimos a asignarlo a la sucursal.',
   deactivate: 'Desactivar',
+  reactivate: 'Reactivar',
   deactivateQuestion: (name: string) =>
-    `¿Desactivar «${name}»? Ya no se va a ofrecer para citas nuevas.`,
+    `¿Desactivar «${name}» en todo el negocio? Ya no se va a ofrecer para citas nuevas en ninguna sucursal.`,
   deactivateConfirm: 'Sí, desactivar',
   emptyTitle: 'Todavía no hay profesionales',
   emptyDescription:
     'Agregá al equipo de la sucursal activa para empezar a agendar.',
   searchLabel: 'Buscar por nombre o servicio',
+  branchFilterLabel: 'Filtrar por sucursal',
+  allBranches: 'Todas las sucursales',
   loadError: 'No pudimos cargar los profesionales.',
   retry: 'Reintentar',
   noBranch:
@@ -30,20 +42,33 @@ export const PROFESSIONALS_COPY = {
   today: {
     label: 'Hoy',
     shift: (start: string, end: string) => `${start} – ${end}`,
-    closed: 'No atiende',
-    load: 'Citas',
+    sameShiftInBranches: (start: string, end: string, count: number) =>
+      `${start} – ${end} · ${count} suc.`,
+    multipleShifts: (count: number) => `${count} turnos · ${count} suc.`,
+    closed: 'No atiende hoy',
+    appointments: (count: number) =>
+      count === 1 ? '1 cita agendada' : `${count} citas agendadas`,
+    noAppointments: 'Sin citas todavía',
     worksToday: 'Atiende hoy'
   },
   card: {
     loading: 'Cargando el equipo…',
-    week: 'Semana',
+    week: 'Días que atiende',
     weekLabel: 'Días que atiende',
+    branches: (count: number) => (count === 1 ? 'Sucursal' : 'Sucursales'),
+    emptyValue: '—',
+    todayMark: 'hoy',
     noServices: 'Todavía sin servicios asignados',
+    noActiveBranch: 'Sin sucursal activa',
+    outsideBranch: 'Fuera de esta sucursal',
     moreServices: (count: number) => `+${count}`,
     edit: 'Editar',
     openDetail: (name: string) => `Ver la ficha de ${name}`,
     noResultsTitle: 'Nadie coincide con la búsqueda',
-    noResultsDescription: 'Probá con otro nombre o con el nombre de un servicio.'
+    noResultsDescription: 'Probá con otro nombre o con el nombre de un servicio.',
+    branchEmptyTitle: 'No hay profesionales en esta sucursal',
+    branchEmptyDescription:
+      'Elegí “Todas las sucursales” o asigná el equipo desde la configuración de la sucursal.'
   },
   fields: {
     name: 'Nombre',
@@ -69,7 +94,8 @@ export const PROFESSIONALS_COPY = {
     summary: 'Resumen',
     appointments: 'Citas',
     services: 'Servicios',
-    schedule: 'Horarios'
+    schedule: 'Horarios',
+    notifications: 'Avisos'
   },
   detail: {
     schedule: 'Horario en la sucursal',
@@ -110,5 +136,46 @@ export const PROFESSIONALS_COPY = {
       return `Hoy ${shift} · ${load}`
     },
     todayClosedMeta: 'Hoy no atiende'
+  },
+  notifications: {
+    title: 'Avisos de citas',
+    description:
+      'Este WhatsApp recibe un aviso cuando se reserva, se reagenda o se cancela una cita de esta profesional.',
+    emptyTitle: 'Todavía no hay un número',
+    emptyDescription:
+      'Agregá el WhatsApp de la profesional. Tiene que escribir ACTIVAR y el código para empezar a recibir avisos.',
+    displayName: 'Nombre',
+    phone: 'WhatsApp',
+    phoneHint: 'Elegí el país y escribí el número local.',
+    save: 'Guardar número',
+    saved: 'Guardamos el número de avisos.',
+    disable: 'Dejar de avisar',
+    disableQuestion:
+      '¿Dejar de enviar avisos de citas a este WhatsApp? El número queda desactivado.',
+    disableConfirm: 'Sí, dejar de avisar',
+    disabled: 'Dejamos de enviar avisos a este número.',
+    pending: 'Pendiente de activar',
+    active: 'Activo',
+    paused: 'Pausado',
+    activationTitle: 'Para activar, desde ese teléfono escribí:',
+    activationCode: (code: string) => `ACTIVAR ${code}`,
+    activationHint:
+      'El código caduca en 7 días. Hasta que no active, no se envía ningún aviso.',
+    loadError: 'No pudimos cargar los avisos de citas.',
+    loading: 'Cargando avisos…',
+    breaker:
+      'Los envíos automáticos de WhatsApp están pausados. Revisá la conexión antes de seguir avisando.',
+    budget:
+      'Hay muchos avisos hoy. Vamos a agrupar los cambios para no saturar el número.',
+    delivery: {
+      pending: 'En cola',
+      deferred: 'Diferido',
+      dispatching: 'Enviando',
+      accepted: 'Aceptado por WhatsApp',
+      delivered: 'Entregado',
+      failed: 'Falló el envío',
+      unknown: 'Sin confirmación',
+      suppressed: 'No se envió'
+    }
   }
 } as const

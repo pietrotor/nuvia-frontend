@@ -37,7 +37,7 @@ export const ProfessionalServicesSkeleton = ({
 export const ProfessionalDetailSkeleton = () => (
   <div className="flex flex-col gap-6">
     <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <SkeletonTabsList widths={['w-16', 'w-12', 'w-20', 'w-16']} />
+      <SkeletonTabsList widths={['w-16', 'w-12', 'w-20', 'w-16', 'w-14']} />
     </div>
 
     <div className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,44rem)] lg:gap-12">

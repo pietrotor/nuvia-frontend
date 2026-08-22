@@ -114,17 +114,21 @@ export const AgendaResourceHeaderView = ({
   return (
     <div
       className={cn(
-        'flex items-center justify-center gap-0.5 py-1 transition-opacity',
+        'group flex items-center justify-center gap-0.5 py-1 transition-opacity',
         isDragging && 'opacity-90',
         // The column below is hatched; the name fades with it so both read as one answer.
         resource.isBlocked && 'opacity-45'
       )}
     >
+      {/* Kept in the layout and out of the flow of attention: reordering columns is a
+        * once-in-a-while thing, and five grips over five names read as clutter every other
+        * day. The space stays reserved, so nothing shifts when it appears. */}
       {dragHandleProps ? (
         <button
           type="button"
           className={cn(
-            'hidden shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary md:flex',
+            'hidden shrink-0 touch-none items-center justify-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/70 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary group-hover:opacity-100 md:flex',
+            isDragging && 'opacity-100',
             isDense ? 'size-7' : 'size-8'
           )}
           aria-label={AGENDA_COPY.professionalOrder.columnDragHandleAriaLabel(
@@ -165,6 +169,8 @@ export const AgendaResourceHeaderView = ({
                 isOffDuty && 'opacity-60'
               )}
             />
+            {/* The whole name is one hover away, in the preview, and in the label the
+              * screen reader announces. */}
             <span
               className={cn(
                 'truncate font-medium',
@@ -172,7 +178,7 @@ export const AgendaResourceHeaderView = ({
                 isOffDuty ? 'text-muted-foreground' : 'text-foreground'
               )}
             >
-              {resource.name}
+              {resource.columnLabel}
             </span>
           </button>
         </PopoverTrigger>

@@ -8,6 +8,7 @@ import {
 import { DateTime } from 'luxon'
 import { useMemo, useState } from 'react'
 
+import { ProfessionalAvatar } from '@/features/professionals'
 import { cn } from '@/utils/cn'
 import { fromBusinessWallClock } from '@/utils/fromBusinessWallClock'
 
@@ -41,7 +42,17 @@ export const SlotPicker = ({
     () =>
       professionals.map(professional => ({
         value: professional.id,
-        label: professional.name
+        label: (
+          <span className="flex min-w-0 items-center gap-2.5">
+            <ProfessionalAvatar
+              name={professional.name}
+              avatarUrl={professional.avatarUrl}
+              className="size-7"
+              fallbackClassName="text-[10px]"
+            />
+            <span className="truncate">{professional.name}</span>
+          </span>
+        )
       })),
     [professionals]
   )

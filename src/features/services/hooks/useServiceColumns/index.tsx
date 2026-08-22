@@ -1,14 +1,14 @@
 import { type TColumnDef } from 'design-system-eduno'
 import { useMemo } from 'react'
 
-import { StatusBadge } from '@/components/StatusBadge'
 import {
   CountCell,
-  DepositBadge,
+  DepositCell,
   DurationCell,
+  IdentityCell,
   MoneyCell,
-  PrimarySecondaryCell,
-  RowActions
+  RowActions,
+  StatusCell
 } from '@/components/table-cells'
 import { formatMoney } from '@/utils/formatMoney'
 
@@ -41,23 +41,31 @@ export const useServiceColumns = ({
         id: 'name',
         accessorKey: 'name',
         header: SERVICES_COPY.columns.name,
+        meta: { pinned: 'left' },
+        minSize: 220,
+        cell: ({ row }) => <IdentityCell primary={row.original.name} />
+      },
+      {
+        /** Out of the name's subtitle: duration is the attribute clients compare. */
+        id: 'duration',
+        header: SERVICES_COPY.columns.duration,
+        meta: { numeric: true },
         cell: ({ row }) => (
-          <PrimarySecondaryCell
-            primary={row.original.name}
-            secondary={<DurationCell minutes={row.original.durationMinutes} />}
-          />
+          <DurationCell minutes={row.original.durationMinutes} />
         )
       },
       {
         id: 'price',
         header: SERVICES_COPY.columns.price,
+        meta: { numeric: true },
         cell: ({ row }) => <MoneyCell price={row.original.price} />
       },
       {
         id: 'deposit',
         header: SERVICES_COPY.columns.deposit,
+        meta: { align: 'right' },
         cell: ({ row }) => (
-          <DepositBadge
+          <DepositCell
             requiresDeposit={row.original.requiresDeposit}
             label={depositLabel(row.original)}
           />
@@ -66,28 +74,29 @@ export const useServiceColumns = ({
       {
         id: 'team',
         header: SERVICES_COPY.columns.team,
+        meta: { numeric: true },
         cell: ({ row }) => (
-          <CountCell
-            count={row.original.professionalIds.length}
-            singular="profesional"
-            plural="profesionales"
-          />
+          <CountCell count={row.original.professionalIds.length} />
         )
       },
       {
         id: 'status',
         header: SERVICES_COPY.columns.status,
-        cell: ({ row }) => <StatusBadge isActive={row.original.isActive} />
+        cell: ({ row }) => <StatusCell isActive={row.original.isActive} />
       },
       {
         id: 'actions',
-        header: SERVICES_COPY.columns.actions,
+        header: () => (
+          <span className="sr-only">{SERVICES_COPY.columns.actions}</span>
+        ),
         enableHiding: false,
+        meta: { align: 'right', headerLabel: SERVICES_COPY.columns.actions },
         cell: ({ row }) => {
           const service = row.original
 
           return (
             <RowActions
+              menuLabel={SERVICES_COPY.actionsMenu}
               editLabel={SERVICES_COPY.edit}
               onEdit={() => onEdit(service)}
               deactivateLabel={SERVICES_COPY.deactivate}

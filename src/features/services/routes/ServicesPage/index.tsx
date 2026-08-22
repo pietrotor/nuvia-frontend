@@ -34,6 +34,7 @@ export const ServicesPage = () => {
   const sortAccessors = useMemo(
     () => ({
       name: (service: IService) => service.name.toLowerCase(),
+      duration: (service: IService) => service.durationMinutes,
       price: (service: IService) => Number(service.price.amount)
     }),
     []

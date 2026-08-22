@@ -2,13 +2,13 @@ import {
   Button,
   CalendarDays,
   Clock,
-  Drawer,
   Input,
   User
 } from 'design-system-eduno'
 import { DateTime } from 'luxon'
 import { useState } from 'react'
 
+import { DrawerLayerId, StackedDrawer } from '@/components'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
@@ -72,7 +72,8 @@ export const ScheduleBlockDetailDrawer = ({
 
   return (
     <>
-      <Drawer
+      <StackedDrawer
+        layerId={DrawerLayerId.ScheduleBlockDetail}
         open={overlay.isOpen}
         onOpenChange={open => !open && overlay.close()}
         title="Horario bloqueado"
@@ -156,7 +157,7 @@ export const ScheduleBlockDetailDrawer = ({
             </Button>
           </div>
         </div>
-      </Drawer>
+      </StackedDrawer>
 
       <ConfirmActionDialog
         isOpen={isLifting}

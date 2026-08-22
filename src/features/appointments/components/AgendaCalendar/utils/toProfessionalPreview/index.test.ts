@@ -54,6 +54,7 @@ const service = (
   depositPercent: null,
   depositQrId: null,
   professionalIds,
+  bookingQuestions: [],
   clientChoosesProfessional: false,
   isActive: true
 })
@@ -62,6 +63,10 @@ const appointment = (
   overrides: Partial<IAppointment> &
     Pick<IAppointment, 'id' | 'startsAt' | 'endsAt' | 'status'>
 ): IAppointment => ({
+  depositAmount: null,
+  hasDepositReceipt: false,
+  depositReceiptReceivedAt: null,
+  depositVerifiedAt: null,
   client: { id: 'c1', name: 'Cliente', phoneE164: '+59170000000' },
   professional: { id: 'pro-1', name: 'Ana' },
   service: {

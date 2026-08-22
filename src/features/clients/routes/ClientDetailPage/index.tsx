@@ -99,7 +99,7 @@ export const ClientDetailPage = () => {
       <DetailHeader
         backLabel={CLIENTS_COPY.backToList}
         onBack={() => routerManager.to({ name: AppRoutesEnum.CLIENTS })}
-        title={client?.name ?? CLIENTS_COPY.detailTitle}
+        title={client?.name ?? CLIENTS_COPY.unnamedClient}
         avatar={
           client ? (
             <InitialsAvatar name={client.name} className="size-12 text-sm" />
@@ -121,16 +121,18 @@ export const ClientDetailPage = () => {
         actions={
           client ? (
             <>
-              <Button asChild>
-                <a
-                  href={whatsappLink(client.phoneE164)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Smartphone className="size-4" />
-                  {CLIENTS_COPY.detail.whatsapp}
-                </a>
-              </Button>
+              {client.phoneE164 ? (
+                <Button asChild>
+                  <a
+                    href={whatsappLink(client.phoneE164)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <Smartphone className="size-4" />
+                    {CLIENTS_COPY.detail.whatsapp}
+                  </a>
+                </Button>
+              ) : null}
               <Button variant="outline" onClick={() => setIsEditing(true)}>
                 {CLIENTS_COPY.edit}
               </Button>

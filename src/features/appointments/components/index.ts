@@ -4,12 +4,18 @@ export type {
   TAppointmentPerspective
 } from './AppointmentActivitySection/types'
 export { AppointmentHistorySummary } from './AppointmentHistorySummary'
+export { AgendaBar } from './AgendaBar'
+export type { IAgendaBarProps } from './AgendaBar/types'
 export { AgendaCalendar } from './AgendaCalendar'
 export type {
   IAgendaCalendarProps,
   IAgendaSlotAnchor,
   IAgendaSlotSelection
 } from './AgendaCalendar/types'
+export { AgendaDatePicker } from './AgendaDatePicker'
+export type { IAgendaDatePickerProps } from './AgendaDatePicker/types'
+export { AgendaDayStrip } from './AgendaDayStrip'
+export type { IAgendaDayStripProps } from './AgendaDayStrip/types'
 export { AgendaFilters } from './AgendaFilters'
 export type {
   IAgendaFilterSelection,
@@ -25,6 +31,8 @@ export { AppointmentFormDrawer } from './AppointmentFormDrawer'
 export type { IAppointmentFormDrawerProps } from './AppointmentFormDrawer/types'
 export { ConfirmActionDialog } from './ConfirmActionDialog'
 export type { IConfirmActionDialogProps } from './ConfirmActionDialog/types'
+export { MoveAppointmentDialog } from './MoveAppointmentDialog'
+export type { IMoveAppointmentDialogProps } from './MoveAppointmentDialog/types'
 export { RescheduleAppointmentDrawer } from './RescheduleAppointmentDrawer'
 export type { IRescheduleAppointmentDrawerProps } from './RescheduleAppointmentDrawer/types'
 export { ScheduleBlockDetailDrawer } from './ScheduleBlockDetailDrawer'

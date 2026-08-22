@@ -32,6 +32,125 @@
   }
 }
 
+/* The initial route resolves the same agenda the receptionist is about to use. The mark
+ * assembles once per cycle while appointments settle into the miniature day view and its
+ * current-time line advances. Everything moves on the compositor and the global reduced
+ * motion rule below leaves the complete, readable frame in place. */
+@keyframes app-loader-halo {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+  50% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@keyframes app-loader-mark-dot {
+  0%,
+  12% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+  28%,
+  82% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes app-loader-mark-stroke {
+  0%,
+  12% {
+    opacity: 0.45;
+    transform: rotate(32deg) translateY(5px) scaleY(0.82);
+  }
+  28%,
+  82% {
+    opacity: 1;
+    transform: rotate(32deg) translateY(0) scaleY(1);
+  }
+  100% {
+    opacity: 0.45;
+    transform: rotate(32deg) translateY(5px) scaleY(0.82);
+  }
+}
+
+@keyframes app-loader-appointment {
+  0%,
+  18% {
+    opacity: 0.25;
+    transform: translateY(5px) scale(0.94);
+  }
+  36%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0.25;
+    transform: translateY(5px) scale(0.94);
+  }
+}
+
+@keyframes app-loader-time-line {
+  0% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+  15%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+
+.app-page-loader__halo {
+  animation: app-loader-halo 2.8s ease-in-out infinite;
+}
+
+.app-page-loader__mark-dot,
+.app-page-loader__mark-stroke {
+  animation-duration: 2.4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-page-loader__mark-dot {
+  animation-name: app-loader-mark-dot;
+}
+
+.app-page-loader__mark-stroke {
+  animation-name: app-loader-mark-stroke;
+}
+
+.app-page-loader__appointment {
+  animation: app-loader-appointment 2.4s cubic-bezier(0.16, 1, 0.3, 1)
+    infinite;
+}
+
+.app-page-loader__appointment--two {
+  animation-delay: 120ms;
+}
+
+.app-page-loader__appointment--three {
+  animation-delay: 240ms;
+}
+
+.app-page-loader__time-line {
+  animation: app-loader-time-line 2.4s cubic-bezier(0.16, 1, 0.3, 1)
+    infinite;
+}
+
 /* Motion in the panel is feedback, never decoration, so nothing here is worth making
  * somebody sick. Colour and opacity transitions survive the reset because they carry
  * state; movement does not. */
@@ -58,8 +177,7 @@
   --agenda-hour-height: 88px;
   /* A column narrower than this cannot hold a name and an hour, so past a handful of
    * professionals the day stops shrinking columns and starts scrolling sideways. */
-  --agenda-column-min: 9.5rem;
-  --agenda-gutter-width: 4rem;
+  --agenda-column-min: 10.5rem;
 }
 
 .agenda-calendar .rbc-calendar {
@@ -134,6 +252,28 @@
   display: none;
 }
 
+/* The hours hold the left edge while the day is swiped sideways, and the columns pass
+ * under them: a grid whose scale scrolls out of the screen leaves every card floating at
+ * no particular time. The library scrolls `.rbc-time-content` and pushes its `scrollLeft`
+ * onto the header, so both halves of the rail are stuck to a box that really moves. */
+.agenda-calendar .rbc-time-gutter,
+.agenda-calendar .rbc-time-header-gutter {
+  position: sticky;
+  left: 0;
+  z-index: 12;
+  background-color: hsl(var(--card));
+  border-right: 1px solid hsl(var(--border));
+  /* The first column carries the line; the rail lends it its own pixel. */
+  margin-right: -1px;
+}
+
+/* The header does not scroll on its own — the grid sets its `scrollLeft` to follow the
+ * columns — and without a scroll box of its own there is nothing for the corner cell to
+ * stick to, nor anywhere for the names to travel. */
+.agenda-calendar .rbc-time-header {
+  overflow: hidden;
+}
+
 /* Hours nobody works are shaded so no one books into a closed salon. */
 .agenda-calendar .agenda-slot--off {
   background-color: hsl(var(--muted) / 0.55);
@@ -176,9 +316,7 @@
 }
 
 .agenda-calendar .rbc-day-slot .rbc-events-container .rbc-event,
-.agenda-calendar .rbc-month-row .rbc-row-content .rbc-event,
-.agenda-calendar .rbc-month-row .rbc-row-content .rbc-show-more,
-.agenda-calendar .rbc-month-row .rbc-row-content .rbc-button-link {
+.agenda-calendar .rbc-month-row .rbc-row-content .rbc-date-cell > button {
   pointer-events: auto;
 }
 
@@ -187,11 +325,6 @@
 .agenda-calendar--selectable
   .rbc-day-slot
   .rbc-time-slot:not(.agenda-slot--off):hover {
-  background-color: hsl(var(--primary) / 0.07);
-  cursor: pointer;
-}
-
-.agenda-calendar--selectable .rbc-month-row .rbc-day-bg:hover {
   background-color: hsl(var(--primary) / 0.07);
   cursor: pointer;
 }
@@ -298,6 +431,20 @@
   box-shadow: none;
 }
 
+/* Service focus: other services stay on the grid as occupancy, just quieter so free
+ * slots are not mistaken for holes left by hidden cards. */
+.agenda-calendar .rbc-event.agenda-entry--out-of-focus {
+  opacity: 0.48;
+  filter: grayscale(0.35);
+  box-shadow: none;
+}
+
+.agenda-calendar .rbc-event.agenda-entry--out-of-focus:hover {
+  opacity: 0.72;
+  filter: grayscale(0.15);
+  box-shadow: 0 2px 8px -2px hsl(var(--foreground) / 0.1);
+}
+
 .agenda-calendar .rbc-day-slot .rbc-event {
   border-left-width: 0;
 }
@@ -353,11 +500,21 @@
   border-bottom: 1px solid hsl(var(--border));
 }
 
+/* A month cell is one target that opens its day, filled by `AgendaMonthDayCell`: the row
+ * of event chips underneath is off, because three cropped cards and a "+5 más" never
+ * answered either of the questions a month gets asked. */
+.agenda-calendar .rbc-month-view .rbc-row-segment {
+  display: none;
+}
+
+.agenda-calendar .rbc-month-view .rbc-row-content,
+.agenda-calendar .rbc-month-view .rbc-row-content > .rbc-row:first-child {
+  height: 100%;
+}
+
 .agenda-calendar .rbc-date-cell {
-  padding: 0.375rem 0.5rem 0;
-  font-size: 0.75rem;
-  font-weight: 500;
-  text-align: right;
+  height: 100%;
+  padding: 0.1875rem;
 }
 
 /* The library wraps the day of the week header in the button that opens that day. Left
@@ -371,37 +528,15 @@
   background-color: hsl(var(--muted) / 0.4);
 }
 
-.agenda-calendar .rbc-off-range {
-  color: hsl(var(--muted-foreground) / 0.6);
-}
-
-.agenda-calendar .rbc-now.rbc-date-cell > button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 9999px;
-  background-color: hsl(var(--primary));
-  color: hsl(var(--primary-foreground));
-  font-weight: 600;
-}
-
-/* No vertical margin here: the library measures how many events fit with offsetHeight,
- * which ignores margins, and then the "+N more" link lands outside the clipped row. */
-.agenda-calendar .rbc-month-view .rbc-event.agenda-entry {
-  padding: 0.125rem 0.25rem;
-}
-
-/* Six rows of a real month do not fit in a viewport without squashing them until the
- * "+N more" link gets cut, so the month scrolls and the weekday names stay put. */
+/* Six weeks still need room to breathe, but a day that says "8 citas" needs a third of
+ * what a stack of chips did: the whole month now fits on a laptop without scrolling. */
 .agenda-calendar .rbc-month-view {
   overflow-y: auto;
 }
 
 .agenda-calendar .rbc-month-row {
-  flex-basis: 8.5rem;
-  min-height: 8.5rem;
+  flex-basis: 5.5rem;
+  min-height: 5.5rem;
 }
 
 .agenda-calendar .rbc-month-header {
@@ -409,26 +544,6 @@
   top: 0;
   z-index: 5;
   background-color: hsl(var(--card));
-}
-
-.agenda-calendar .rbc-show-more {
-  background-color: transparent;
-  color: hsl(var(--primary));
-  font-size: 0.75rem;
-  font-weight: 500;
-  padding-left: 0.5rem;
-}
-
-.agenda-calendar .rbc-overlay {
-  border-color: hsl(var(--border));
-  border-radius: 0.5rem;
-  box-shadow: 0 12px 32px -8px hsl(var(--foreground) / 0.2);
-  padding: 0.625rem;
-}
-
-.agenda-calendar .rbc-overlay-header {
-  border-bottom-color: hsl(var(--border));
-  font-weight: 600;
 }
 
 /* Resource columns (day view). The row of names sits directly on top of the grid, which
@@ -442,8 +557,6 @@
  * disappear the moment it crosses into the neighbour column. Lifting the clipping only
  * while a drag is in flight lets the names slide across intact. */
 .agenda-calendar--reordering .rbc-header,
-.agenda-calendar--reordering .rbc-time-header,
-.agenda-calendar--reordering .rbc-time-view-resources .rbc-time-header,
 .agenda-calendar--reordering .rbc-time-header-content,
 .agenda-calendar--reordering .rbc-time-header-content .rbc-row-resource {
   overflow: visible;
@@ -466,17 +579,18 @@
  * readable width and the grid is swiped sideways — the same gesture on the phone and on
  * the desktop, driven by how many people work that day.
  * ------------------------------------------------------------------------ */
-.agenda-calendar--multi-column .rbc-time-view {
+/* The width lives on the columns, never on the grid: a header as wide as its contents
+ * plus the margin the library reserves for the scrollbar is a grid that always has a few
+ * pixels of nothing to scroll to, and a right edge that drifts away from its own
+ * columns. */
+.agenda-calendar--multi-column .rbc-time-content {
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
 
-.agenda-calendar--multi-column .rbc-time-header,
-.agenda-calendar--multi-column .rbc-time-content {
-  min-width: calc(
-    var(--agenda-gutter-width) + var(--agenda-columns, 1) *
-      var(--agenda-column-min)
-  );
+.agenda-calendar--multi-column .rbc-time-content > .rbc-day-slot,
+.agenda-calendar--multi-column .rbc-time-header-content {
+  min-width: var(--agenda-column-min);
 }
 
 /* Soft edge so a day that scrolls shows there is more to the right. */
@@ -502,10 +616,6 @@
   .agenda-calendar--multi-column:not(.agenda-calendar--dense)::after {
     display: none;
   }
-
-  .agenda-calendar:not(.agenda-calendar--dense) .agenda-scroll-hint {
-    display: none;
-  }
 }
 
 /* On a phone the grid is scrolled with a thumb, so the columns and the gutter get tighter.
@@ -516,7 +626,6 @@
 @media (max-width: 640px) {
   .agenda-calendar {
     --agenda-column-min: 9rem;
-    --agenda-gutter-width: 3rem;
   }
 
   .agenda-calendar .rbc-time-gutter .rbc-label {
@@ -524,17 +633,27 @@
     font-size: 0.75rem;
   }
 
-  /* The overflow sits on the view so the header travels with the columns it names. */
-  .agenda-calendar .rbc-time-view {
+  /* Fixed, and not as wide as the hours happen to render: the snap padding below has to
+   * be exactly this width, or every column lands a few pixels under the rail and the
+   * first name arrives cut. */
+  .agenda-calendar .rbc-time-gutter {
+    width: 3rem;
+  }
+
+  .agenda-calendar .rbc-time-content {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
+    /* A column snaps to the right of the hours, not underneath them. */
+    scroll-padding-left: 3rem;
   }
 
   /* Seven days of a week never fit in 390px either, and here the count is fixed. */
-  .agenda-calendar:not(.agenda-calendar--multi-column) .rbc-time-header,
-  .agenda-calendar:not(.agenda-calendar--multi-column) .rbc-time-content {
-    min-width: 34rem;
+  .agenda-calendar:not(.agenda-calendar--multi-column) .rbc-time-content > .rbc-day-slot,
+  .agenda-calendar:not(.agenda-calendar--multi-column)
+    .rbc-time-header-cell
+    .rbc-header {
+    min-width: 4.5rem;
   }
 
   .agenda-calendar .rbc-day-slot {

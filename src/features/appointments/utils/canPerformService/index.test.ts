@@ -16,6 +16,7 @@ const service = (id: string, professionalIds: string[]): IService => ({
   depositPercent: null,
   depositQrId: null,
   professionalIds,
+  bookingQuestions: [],
   clientChoosesProfessional: false,
   isActive: true
 })

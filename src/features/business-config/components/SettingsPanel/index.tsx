@@ -39,6 +39,7 @@ export const SettingsPanel = ({
 
       {onSubmit ? (
         <form
+          noValidate
           onSubmit={event => {
             event.preventDefault()
             onSubmit()

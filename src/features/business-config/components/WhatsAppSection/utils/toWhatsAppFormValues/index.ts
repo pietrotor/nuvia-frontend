@@ -6,5 +6,5 @@ import type {
 export const toWhatsAppFormValues = (
   config: IBusinessConfig
 ): IWhatsAppFormValues => ({
-  whatsappPhone: config.whatsappPhone ?? ''
+  whatsappPhone: config.whatsappPhone ?? null
 })

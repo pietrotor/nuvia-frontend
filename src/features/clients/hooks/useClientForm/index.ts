@@ -8,7 +8,7 @@ import type { IClient, IClientFormValues } from '../../types'
 
 const toFormValues = (client?: IClient | null): IClientFormValues => ({
   name: client?.name ?? '',
-  phoneE164: client?.phoneE164 ?? '',
+  phoneE164: client?.phoneE164 ?? null,
   email: client?.email ?? '',
   birthDate: client?.birthDate ?? '',
   identificationType: client?.identificationType ?? '',
@@ -46,7 +46,9 @@ export const useClientForm = ({ clientId, onSaved }: IUseClientFormOptions) => {
   const submit = form.handleSubmit(async values => {
     const payload = {
       name: values.name.trim(),
-      phoneE164: values.phoneE164.trim(),
+      ...(form.formState.dirtyFields.phoneE164 || !isEditing
+        ? { phoneE164: values.phoneE164 }
+        : {}),
       email: values.email.trim() || null,
       birthDate: values.birthDate || null,
       identificationType: values.identificationType || null,

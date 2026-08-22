@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { durationOptions } from '.'
+import { droppedDurationMinutes, durationOptions } from '.'
 
 describe('durationOptions', () => {
   it('offers half an hour either way around the catalog length', () => {
@@ -25,5 +25,19 @@ describe('durationOptions', () => {
     expect(
       durationOptions({ catalogMinutes: 15, currentMinutes: 15 })
     ).toEqual([15, 30, 45])
+  })
+})
+
+describe('droppedDurationMinutes', () => {
+  it('leaves an off-grid span alone when the drag only moved the card', () => {
+    expect(
+      droppedDurationMinutes({ draggedMinutes: 20, currentMinutes: 20 })
+    ).toBe(20)
+  })
+
+  it('snaps the span to the grid when the card was stretched', () => {
+    expect(
+      droppedDurationMinutes({ draggedMinutes: 65, currentMinutes: 45 })
+    ).toBe(60)
   })
 })

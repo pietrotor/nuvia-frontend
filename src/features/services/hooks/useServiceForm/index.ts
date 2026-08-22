@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form'
+import { useFieldArray, useForm } from 'react-hook-form'
 
 import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
@@ -9,8 +9,17 @@ import { useCreateService, useUpdateService } from '../../services'
 import type {
   ICreateServicePayload,
   IService,
+  IServiceBookingQuestionFormValues,
   IServiceFormValues
 } from '../../types'
+import { BookingQuestionKindEnum } from '../../types'
+
+const emptyQuestion = (): IServiceBookingQuestionFormValues => ({
+  prompt: '',
+  kind: BookingQuestionKindEnum.TEXT,
+  isRequired: true,
+  isActive: true
+})
 
 const toFormValues = (service?: IService | null): IServiceFormValues => {
   if (!service) {
@@ -26,6 +35,7 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
       depositPercent: '',
       clientChoosesProfessional: true,
       professionalIds: [],
+      bookingQuestions: [],
       isActive: true
     }
   }
@@ -43,6 +53,15 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
       service.depositPercent != null ? String(service.depositPercent) : '',
     clientChoosesProfessional: service.clientChoosesProfessional,
     professionalIds: service.professionalIds,
+    bookingQuestions: [...(service.bookingQuestions ?? [])]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(question => ({
+        id: question.id,
+        prompt: question.prompt,
+        kind: question.kind,
+        isRequired: question.isRequired,
+        isActive: question.isActive
+      })),
     isActive: service.isActive
   }
 }
@@ -67,6 +86,14 @@ const toPayload = (values: IServiceFormValues): ICreateServicePayload => {
     requiresDeposit: values.requiresDeposit,
     clientChoosesProfessional: values.clientChoosesProfessional,
     professionalIds: values.professionalIds,
+    bookingQuestions: values.bookingQuestions.map((question, index) => ({
+      ...(question.id ? { id: question.id } : {}),
+      prompt: question.prompt.trim(),
+      kind: question.kind,
+      isRequired: question.isRequired,
+      sortOrder: index,
+      isActive: question.isActive
+    })),
     isActive: values.isActive
   }
 
@@ -101,12 +128,31 @@ export const useServiceForm = ({ service, onSaved }: IUseServiceFormOptions) => 
     values: toFormValues(service)
   })
 
+  const questions = useFieldArray({
+    control: form.control,
+    name: 'bookingQuestions'
+  })
+
   const isPending = createMutation.isPending || updateMutation.isPending
+
+  const addQuestion = () => {
+    questions.append(emptyQuestion())
+  }
 
   const submit = form.handleSubmit(async values => {
     if (values.professionalIds.length === 0) {
       form.setError('professionalIds', {
         message: MESSAGE_VALIDATION_ERRORS.required
+      })
+      return
+    }
+
+    const incompleteQuestionIndex = values.bookingQuestions.findIndex(
+      question => question.prompt.trim().length < 2
+    )
+    if (incompleteQuestionIndex >= 0) {
+      form.setError(`bookingQuestions.${incompleteQuestionIndex}.prompt`, {
+        message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
       })
       return
     }
@@ -127,5 +173,12 @@ export const useServiceForm = ({ service, onSaved }: IUseServiceFormOptions) => 
     }
   })
 
-  return { form, submit, isPending, isEditing: Boolean(service) }
+  return {
+    form,
+    questions,
+    addQuestion,
+    submit,
+    isPending,
+    isEditing: Boolean(service)
+  }
 }

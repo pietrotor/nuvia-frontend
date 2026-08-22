@@ -17,14 +17,18 @@ const POPOVER_HALF_HEIGHT_PX = 80
 const VIEWPORT_PADDING_PX = 12
 
 /**
- * Asks what a free stretch of the grid is going to become, standing next to the stretch
+ * Asks what a stretch of the grid is going to become, standing next to the stretch
  * instead of over it: the receptionist finds the gap first and decides after, and while she
  * decides she can still read the day behind. Clicking anywhere on the grid dismisses it and
  * picks a new stretch in the same gesture.
+ *
+ * On a stretch that is already taken only blocking is left, and the popover says why
+ * rather than offering a booking the API is going to refuse.
  */
 export const SlotChoicePopover = ({
   when,
   anchor,
+  conflict = null,
   onChooseAppointment,
   onChooseBlock,
   onClose
@@ -99,8 +103,21 @@ export const SlotChoicePopover = ({
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">{when}</p>
 
+        {/* Outranks the hour above it in weight and in fill, because it is what decides
+            which of the two choices below is still there to take. */}
+        {conflict && (
+          <p className="mt-2 rounded-md bg-muted/40 px-2 py-1.5 text-xs text-foreground">
+            {AGENDA_COPY.slotChoice.conflict[conflict]}
+          </p>
+        )}
+
         <div className="mt-3 flex flex-col gap-2">
-          <Button size="sm" fullWidth onClick={onChooseAppointment}>
+          <Button
+            size="sm"
+            fullWidth
+            disabled={Boolean(conflict)}
+            onClick={onChooseAppointment}
+          >
             <CalendarDays className="size-4" />
             {AGENDA_COPY.slotChoice.appointment}
           </Button>

@@ -22,7 +22,7 @@ export interface IUserFormValues {
   name: string
   email: string
   password: string
-  phone: string
+  phone: string | null
   role: TTenantUserRole
 }
 

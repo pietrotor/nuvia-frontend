@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { ResourceListPage } from '@/components/ResourceListPage'
 import { useAuthStore } from '@/features/auth/store'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useResourceTable } from '@/hooks/useResourceTable'
 import { getApiError } from '@/utils/getApiError'
@@ -14,6 +15,7 @@ import { useDeactivateUser, useUsers } from '../../services'
 import type { ITenantUser } from '../../types'
 
 export const UsersPage = () => {
+  const { countryCode } = useBusinessCountry()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const currentUser = useAuthStore(state => state.user)
   const usersQuery = useUsers()
@@ -29,7 +31,8 @@ export const UsersPage = () => {
   const searchFields = useMemo(
     () => [
       (user: ITenantUser) => user.name,
-      (user: ITenantUser) => user.email
+      (user: ITenantUser) => user.email,
+      (user: ITenantUser) => user.phone
     ],
     []
   )
@@ -46,7 +49,8 @@ export const UsersPage = () => {
     data: usersQuery.data,
     searchFields,
     sortAccessors,
-    searchLabel: USERS_COPY.searchLabel
+    searchLabel: USERS_COPY.searchLabel,
+    phoneCountry: countryCode
   })
 
   const openCreate = useCallback(() => setDrawerUser(null), [])
@@ -56,7 +60,8 @@ export const UsersPage = () => {
   const columns = useUserColumns({
     currentUserId: currentUser?.id,
     onEdit: openEdit,
-    onDeactivate: setUserToDeactivate
+    onDeactivate: setUserToDeactivate,
+    businessCountry: countryCode
   })
 
   const deactivate = async () => {

@@ -11,4 +11,6 @@ export interface ITenant {
   status: TenantStatusEnum
   // IANA zone the business operates in. Every hour shown to the user lives in it.
   timezone: string
+  // ISO 3166-1 alpha-2 country for phone defaults and display.
+  countryCode: string
 }

@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 
+import { AppPageLoader } from '@/components/AppPageLoader'
 import { UserRoleEnum } from '@/features/auth/types'
 import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 
@@ -9,6 +10,7 @@ export const router = createBrowserRouter([
   {
     // Last resort for the whole app: the shell, the guards or a route module fell.
     errorElement: <RouteErrorElement variant="screen" />,
+    HydrateFallback: AppPageLoader,
     children: [
       {
         path: '/',

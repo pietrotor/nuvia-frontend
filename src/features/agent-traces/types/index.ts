@@ -39,6 +39,8 @@ export interface IAgentTraceMessage {
   id: string
   providerMessageId: string
   inReplyToProviderMessageId: string | null
+  quotedKind?: string | null
+  quotedContent?: string | null
   direction: 'inbound' | 'outbound'
   kind: string
   content: string | null
@@ -151,6 +153,7 @@ export interface ITenantOption {
   name: string
   status: string
   timezone: string
+  countryCode: string
 }
 
 /** Quién quedó señalado como responsable de lo que salió mal en el turno. */

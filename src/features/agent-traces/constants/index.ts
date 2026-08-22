@@ -36,6 +36,15 @@ export const AGENT_TRACES_COPY = {
   retry: 'Reintentar',
   inbound: 'Clienta',
   outbound: 'Agente',
+  quotedMessage: 'En respuesta a',
+  quotedImage: 'Imagen o comprobante',
+  quotedUnavailable: 'Mensaje anterior no disponible',
+  messageKind: {
+    image: 'Imagen',
+    audio: 'Audio',
+    text: 'Mensaje de texto',
+    other: 'Otro mensaje'
+  } as Record<string, string>,
   staticPrompt: 'Prompt estático',
   volatilePrompt: 'Prompt volátil',
   sentMessages: 'Mensajes enviados al modelo',

@@ -1,7 +1,9 @@
+import type { CountryCode } from 'libphonenumber-js'
 import type { IDataTableConfiguration } from 'design-system-eduno'
 import { useMemo } from 'react'
 
 import { usePagination } from '@/hooks/usePagination'
+import { matchesResourceSearch } from '@/utils/phone'
 
 type TSortAccessor<T> = (row: T) => string | number | boolean | null | undefined
 
@@ -12,6 +14,8 @@ interface IUseResourceTableOptions<T> {
   /** Map of DataTable column id → value used for sorting. */
   sortAccessors?: Record<string, TSortAccessor<T>>
   searchLabel?: string
+  /** Enables phone-aware matching for all search fields. */
+  phoneCountry?: CountryCode
 }
 
 interface IUseResourceTableResult<T> {
@@ -32,23 +36,25 @@ export const useResourceTable = <T>({
   data,
   searchFields,
   sortAccessors = {},
-  searchLabel = 'Buscar'
+  searchLabel = 'Buscar',
+  phoneCountry
 }: IUseResourceTableOptions<T>): IUseResourceTableResult<T> => {
   const { values, filters } = usePagination()
 
   const filtered = useMemo(() => {
     const source = data ?? []
-    const term = values.querySearch.trim().toLowerCase()
+    const term = values.querySearch.trim()
 
     if (!term) return source
 
     return source.filter(row =>
-      searchFields.some(field => {
-        const value = field(row)
-        return value ? value.toLowerCase().includes(term) : false
-      })
+      matchesResourceSearch(
+        searchFields.map(field => field(row)),
+        term,
+        phoneCountry
+      )
     )
-  }, [data, searchFields, values.querySearch])
+  }, [data, phoneCountry, searchFields, values.querySearch])
 
   const sorted = useMemo(() => {
     const sortId = values.sortBy?.id

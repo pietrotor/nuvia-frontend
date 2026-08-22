@@ -1,5 +1,7 @@
 import { Alert, Badge, Button, EmptyState, Input } from 'design-system-eduno'
 
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+
 import { AGENT_TRACES_COPY } from '../../constants'
 import { ConversationListSkeleton } from './Skeleton'
 import type { IConversationListProps } from './types'
@@ -12,7 +14,8 @@ export const ConversationList = ({
   onSelect,
   isLoading,
   isError,
-  onRetry
+  onRetry,
+  businessCountry
 }: IConversationListProps) => {
   return (
     <div className="flex h-full flex-col border-r border-border">
@@ -68,7 +71,10 @@ export const ConversationList = ({
                     ) : null}
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                    <span>{row.conversation.clientPhoneE164}</span>
+                    <PhoneDisplay
+                      phoneE164={row.conversation.clientPhoneE164}
+                      businessCountry={businessCountry}
+                    />
                     <span>
                       {AGENT_TRACES_COPY.turnsLabel(row.turns)}
                       {row.conversation.botPaused

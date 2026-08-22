@@ -8,6 +8,22 @@ import { summarizeTurnLabel } from '../../utils/summarizeTurnLabel'
 import { summarizeTurnTone } from '../../utils/summarizeTurnTone'
 import { ConversationThreadSkeleton } from './Skeleton'
 import type { IConversationThreadProps } from './types'
+import type { IAgentTraceMessage } from '../../types'
+
+const kindLabel = (kind: string) =>
+  AGENT_TRACES_COPY.messageKind[kind] ?? AGENT_TRACES_COPY.messageKind.other
+
+const quotedMessagePreview = (
+  message: IAgentTraceMessage,
+  quotedMessage: IAgentTraceMessage | undefined
+) => {
+  const kind = message.quotedKind ?? quotedMessage?.kind
+  const content = message.quotedContent ?? quotedMessage?.content
+  if (content?.trim()) return content
+  if (kind === 'image') return AGENT_TRACES_COPY.quotedImage
+  if (kind) return kindLabel(kind)
+  return AGENT_TRACES_COPY.quotedUnavailable
+}
 
 export const ConversationThread = ({
   messages,
@@ -67,6 +83,9 @@ export const ConversationThread = ({
         return trace ? [[message.id, trace] as const] : []
       })
   )
+  const messageByProviderId = new Map(
+    messages.map(message => [message.providerMessageId, message])
+  )
 
   return (
     <div className="flex h-full flex-col overflow-auto border-r border-border p-4">
@@ -78,6 +97,9 @@ export const ConversationThread = ({
             (isInbound
               ? traceByTrigger.get(message.providerMessageId)
               : undefined)
+          const quotedMessage = message.inReplyToProviderMessageId
+            ? messageByProviderId.get(message.inReplyToProviderMessageId)
+            : undefined
 
           return (
             <li
@@ -89,19 +111,38 @@ export const ConversationThread = ({
             >
               <div
                 className={cn(
-                  'max-w-[85%] space-y-1 rounded-2xl px-3 py-2 text-sm',
+                  'min-w-0 max-w-[85%] space-y-1 rounded-2xl px-3 py-2 text-sm',
                   isInbound
                     ? 'bg-muted text-foreground'
                     : 'bg-primary text-primary-foreground'
                 )}
               >
-                <p className="text-[10px] uppercase opacity-70">
+                <p className="text-xs uppercase opacity-70">
                   {isInbound
                     ? AGENT_TRACES_COPY.inbound
                     : AGENT_TRACES_COPY.outbound}
                 </p>
-                <p className="whitespace-pre-wrap">
-                  {message.content ?? `(${message.kind})`}
+                {message.inReplyToProviderMessageId ? (
+                  <blockquote
+                    className={cn(
+                      'min-w-0 border-l-2 py-1 pl-2 text-xs',
+                      isInbound
+                        ? 'border-primary/40'
+                        : 'border-primary-foreground/40'
+                    )}
+                  >
+                    <p className="font-medium opacity-70">
+                      {AGENT_TRACES_COPY.quotedMessage}
+                    </p>
+                    <p className="line-clamp-2 break-words text-pretty opacity-85">
+                      {quotedMessagePreview(message, quotedMessage)}
+                    </p>
+                  </blockquote>
+                ) : null}
+                <p className="break-words whitespace-pre-wrap">
+                  {message.content?.trim()
+                    ? message.content
+                    : `(${kindLabel(message.kind)})`}
                 </p>
               </div>
 

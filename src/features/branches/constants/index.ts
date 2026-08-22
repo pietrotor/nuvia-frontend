@@ -29,7 +29,8 @@ export const BRANCHES_COPY = {
     data: 'Datos',
     hours: 'Horarios',
     team: 'Equipo',
-    services: 'Servicios'
+    services: 'Servicios',
+    notifications: 'Avisos'
   },
   columns: {
     name: 'Sucursal',
@@ -39,6 +40,7 @@ export const BRANCHES_COPY = {
     status: 'Estado',
     actions: 'Acciones'
   },
+  actionsMenu: 'Acciones de la sucursal',
   fields: {
     name: 'Nombre',
     slug: 'Slug',
@@ -97,6 +99,48 @@ export const BRANCHES_COPY = {
     hours: {
       title: 'Horario de atención',
       description: 'Cuándo abre este local para citas y consultas.'
+    }
+  },
+  notifications: {
+    title: 'Observadores de la sucursal',
+    description:
+      'Hasta tres WhatsApp reciben avisos de cualquier cita de este local. Cada número tiene que activarse con un código.',
+    emptyTitle: 'Todavía no hay observadores',
+    emptyDescription:
+      'Agregá el WhatsApp de la dueña o de recepción si quieren enterarse de las citas de esta sucursal.',
+    displayName: 'Nombre',
+    phone: 'WhatsApp',
+    phoneHint: 'Elegí el país y escribí el número local.',
+    add: 'Agregar observador',
+    added: 'Agregamos el observador.',
+    disable: 'Quitar',
+    disableQuestion: (name: string) =>
+      `¿Dejar de enviar avisos a «${name}»?`,
+    disableConfirm: 'Sí, quitar',
+    disabled: 'Sacamos a este observador.',
+    pending: 'Pendiente de activar',
+    active: 'Activo',
+    paused: 'Pausado',
+    activationTitle: 'Para activar, desde ese teléfono escribí:',
+    activationCode: (code: string) => `ACTIVAR ${code}`,
+    activationHint:
+      'El código caduca en 7 días. Hasta que no active, no se envía ningún aviso.',
+    loadError: 'No pudimos cargar los avisos de la sucursal.',
+    loading: 'Cargando avisos…',
+    limitReached: 'Esta sucursal ya tiene el máximo de 3 observadores.',
+    breaker:
+      'Los envíos automáticos de WhatsApp están pausados. Revisá la conexión antes de seguir avisando.',
+    budget:
+      'Hay muchos avisos hoy. Vamos a agrupar los cambios para no saturar el número.',
+    delivery: {
+      pending: 'En cola',
+      deferred: 'Diferido',
+      dispatching: 'Enviando',
+      accepted: 'Aceptado por WhatsApp',
+      delivered: 'Entregado',
+      failed: 'Falló el envío',
+      unknown: 'Sin confirmación',
+      suppressed: 'No se envió'
     }
   }
 }

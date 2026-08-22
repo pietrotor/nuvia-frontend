@@ -54,9 +54,9 @@ No mezcles las dos estrategias en la misma pieza.
 Tamaño, **peso** y color. Con las tres, un solo `text-sm` sostiene tres niveles; con el tamaño
 solo, `text-base` y `text-sm` uno al lado del otro se leen igual de importantes.
 
-- **Un foco por vista y uno por tarjeta.** Nombralo antes de escribir el JSX: si en una tarjeta
-  de equipo lo que importa es a qué hora atiende hoy, esa es la línea grande, y el nombre —que
-  ya viene con foto— se sostiene con peso, no con tamaño.
+- **Un foco por vista y uno por fila.** Nombralo antes de escribir el JSX: si en una lista
+  de equipo lo que importa es a qué hora atiende hoy, ese dato gana por peso y alineación,
+  mientras el nombre se reconoce por el avatar y se sostiene sin competir con la operación.
 - **Dos cosas del mismo tamaño y peso pelean.** Si el título y el dato son los dos
   `text-base font-semibold`, ninguno gana: subí uno o bajá el otro.
 - **Una métrica es un par:** label `text-[11px] font-medium uppercase tracking-[0.08em]
@@ -109,6 +109,6 @@ hover de una superficie. El resto sigue el presupuesto de `ui-patterns.md`.
 4. **Miralas de a seis.** Una tarjeta sola siempre se ve bien; el problema aparece cuando hay
    una grilla y todas pesan lo mismo.
 
-Referencia viva: `features/professionals/components/ProfessionalCard` — halo de identidad
-detrás del retrato, el borde adentro de la sombra, una sola línea (el pie de acciones) y la
-semana resuelta con peso y un solo acento.
+Referencia viva: `features/professionals/components/ProfessionalRow` — una sola superficie
+para todo el equipo, tint de identidad contenido en el avatar, datos del día alineados entre
+filas y la semana resuelta con peso y un solo acento.

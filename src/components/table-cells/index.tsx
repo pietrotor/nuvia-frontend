@@ -1,13 +1,24 @@
-import { Badge, Button, Pencil, Trash2 } from 'design-system-eduno'
+import {
+  Badge,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  MoreHorizontal,
+  Pencil,
+  Trash2
+} from 'design-system-eduno'
 import type { ReactNode } from 'react'
 
-import { formatMoney } from '@/utils/formatMoney'
-import { formatPhoneDisplay } from '@/utils/formatPhoneDisplay'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { formatMoneyParts } from '@/utils/formatMoney'
+import type { CountryCode } from 'libphonenumber-js'
 import { formatWeeklyHours } from '@/utils/formatWeeklyHours'
 import { cn } from '@/utils/cn'
 import type { IMoney } from '@/types'
 import type { TWeeklyHours } from '@/types/schedule.types'
-import { WEEKDAYS } from '@/types/schedule.types'
 
 const toInitials = (name: string): string =>
   name
@@ -17,16 +28,27 @@ const toInitials = (name: string): string =>
     .map(part => part[0]?.toUpperCase() ?? '')
     .join('')
 
+/**
+ * Every cell here fits on one line. A stacked title + subtitle costs ~18px of row height
+ * on every row of the table, and it hides the attribute under the name instead of putting
+ * it where it can be compared down a column.
+ */
+
 interface IMoneyCellProps {
   price: IMoney
 }
 
-/** Price is the scan target in a catalogue row: weight + tabular figures. */
-export const MoneyCell = ({ price }: IMoneyCellProps) => (
-  <span className="font-medium tabular-nums text-foreground">
-    {formatMoney(price)}
-  </span>
-)
+/** The amount leads and the currency recedes: both at the same weight cancel out. */
+export const MoneyCell = ({ price }: IMoneyCellProps) => {
+  const { symbol, value } = formatMoneyParts(price)
+
+  return (
+    <>
+      <span className="text-xs text-muted-foreground">{symbol} </span>
+      <span className="font-medium tabular-nums text-foreground">{value}</span>
+    </>
+  )
+}
 
 interface IDurationCellProps {
   minutes: number
@@ -51,49 +73,49 @@ export const DurationCell = ({ minutes }: IDurationCellProps) => {
 
 interface ICountCellProps {
   count: number
-  singular: string
-  plural: string
 }
 
-export const CountCell = ({ count, singular, plural }: ICountCellProps) => (
-  <span className="text-sm text-muted-foreground">
-    <span className="font-medium tabular-nums text-foreground">{count}</span>{' '}
-    {count === 1 ? singular : plural}
-  </span>
+/** Bare figure: the column header already says what is being counted. */
+export const CountCell = ({ count }: ICountCellProps) => (
+  <span className="tabular-nums text-muted-foreground">{count}</span>
 )
 
-interface IPrimarySecondaryCellProps {
+interface IIdentityCellProps {
   primary: ReactNode
-  secondary?: ReactNode
   leading?: ReactNode
   className?: string
 }
 
-/**
- * Title + muted line. The pattern every catalogue row needs so the eye lands on a
- * name first and picks up phone, schedule or email without another column.
- */
-export const PrimarySecondaryCell = ({
+/** The row's name, and an avatar when the row is a person. Nothing stacked under it. */
+export const IdentityCell = ({
   primary,
-  secondary,
   leading,
   className
-}: IPrimarySecondaryCellProps) => (
+}: IIdentityCellProps) => (
   <div className={cn('flex min-w-0 items-center gap-2.5', className)}>
     {leading}
-    <div className="min-w-0">
-      <div className="truncate font-medium text-foreground">{primary}</div>
-      {secondary ? (
-        <div className="mt-0.5 truncate text-xs text-muted-foreground">
-          {secondary}
-        </div>
-      ) : null}
-    </div>
+    <div className="truncate font-medium text-foreground">{primary}</div>
   </div>
 )
 
+interface IMutedTextCellProps {
+  children: ReactNode
+  emptyLabel?: string
+}
+
+/** Secondary text that earned its own column: notes, an address, an email. */
+export const MutedTextCell = ({
+  children,
+  emptyLabel = '—'
+}: IMutedTextCellProps) =>
+  children ? (
+    <span className="block truncate text-muted-foreground">{children}</span>
+  ) : (
+    <span className="text-muted-foreground/50">{emptyLabel}</span>
+  )
+
 interface IInitialsAvatarProps {
-  name: string
+  name: string | null | undefined
   className?: string
 }
 
@@ -105,27 +127,31 @@ export const InitialsAvatar = ({ name, className }: IInitialsAvatarProps) => (
       className
     )}
   >
-    {toInitials(name)}
+    {toInitials(name?.trim() || '?')}
   </span>
 )
 
 interface IPhoneCellProps {
   phoneE164: string | null | undefined
+  businessCountry?: CountryCode
   emptyLabel?: string
 }
 
 export const PhoneCell = ({
   phoneE164,
+  businessCountry,
   emptyLabel = 'Sin teléfono'
 }: IPhoneCellProps) => {
   if (!phoneE164) {
-    return <span className="text-sm text-muted-foreground">{emptyLabel}</span>
+    return <span className="text-muted-foreground/50">{emptyLabel}</span>
   }
 
   return (
-    <span className="tabular-nums text-sm text-foreground">
-      {formatPhoneDisplay(phoneE164)}
-    </span>
+    <PhoneDisplay
+      phoneE164={phoneE164}
+      businessCountry={businessCountry}
+      className="tabular-nums text-foreground"
+    />
   )
 }
 
@@ -133,37 +159,58 @@ interface IScheduleCellProps {
   weeklyHours: TWeeklyHours
 }
 
-export const ScheduleCell = ({ weeklyHours }: IScheduleCellProps) => {
-  const openDays = WEEKDAYS.filter(day => weeklyHours[day] !== null).length
-  const summary = formatWeeklyHours(weeklyHours)
+/** The summary already names the days it covers; counting them again added a second line. */
+export const ScheduleCell = ({ weeklyHours }: IScheduleCellProps) => (
+  <span className="block truncate text-foreground">
+    {formatWeeklyHours(weeklyHours)}
+  </span>
+)
 
-  if (openDays === 0) {
-    return <span className="text-sm text-muted-foreground">{summary}</span>
-  }
-
-  return (
-    <div className="min-w-0">
-      <p className="truncate text-sm text-foreground">{summary}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {openDays === 1 ? '1 día' : `${openDays} días`}
-      </p>
-    </div>
-  )
-}
-
-interface IDepositBadgeProps {
+interface IDepositCellProps {
   label: string
   requiresDeposit: boolean
 }
 
-export const DepositBadge = ({
-  label,
-  requiresDeposit
-}: IDepositBadgeProps) => (
-  <Badge variant={requiresDeposit ? 'warning' : 'secondary'}>{label}</Badge>
-)
+/**
+ * A solid amber chip on every row that asks for a deposit turns the exception into the
+ * background. The figure is the fact; no deposit reads as absence.
+ */
+export const DepositCell = ({ label, requiresDeposit }: IDepositCellProps) =>
+  requiresDeposit ? (
+    <span className="tabular-nums text-foreground">{label}</span>
+  ) : (
+    <span className="text-muted-foreground/50">—</span>
+  )
+
+interface IStatusCellProps {
+  isActive: boolean
+  activeLabel?: string
+  inactiveLabel?: string
+}
+
+/**
+ * In a column, `StatusBadge` repeats a solid green chip once per row until it means
+ * nothing. Here the normal case is a quiet dot with its label — never colour alone — and
+ * the badge is kept for the exception, which is what the eye should catch.
+ */
+export const StatusCell = ({
+  isActive,
+  activeLabel = 'Activo',
+  inactiveLabel = 'Inactivo'
+}: IStatusCellProps) =>
+  isActive ? (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+      <span aria-hidden className="size-1.5 rounded-full bg-success" />
+      {activeLabel}
+    </span>
+  ) : (
+    <Badge variant="outline" className="font-medium">
+      {inactiveLabel}
+    </Badge>
+  )
 
 interface IRowActionsProps {
+  menuLabel: string
   editLabel: string
   onEdit: () => void
   deactivateLabel?: string
@@ -173,10 +220,12 @@ interface IRowActionsProps {
 }
 
 /**
- * Icon actions keep the last column quiet: the row is about the person or the
- * service, not about two full-width buttons fighting for space on a phone.
+ * One trigger, not two icons. A pencil plus a red trash on every row spends the alert
+ * colour dozens of times for an action that is taken once in a while, and the destructive
+ * one sits a stray click away from the harmless one.
  */
 export const RowActions = ({
+  menuLabel,
   editLabel,
   onEdit,
   deactivateLabel,
@@ -184,28 +233,37 @@ export const RowActions = ({
   canDeactivate = false,
   editDisabled = false
 }: IRowActionsProps) => (
-  <div className="flex items-center justify-end gap-0.5">
-    <Button
-      type="button"
-      size="sm"
-      variant="ghost"
-      aria-label={editLabel}
-      disabled={editDisabled}
-      onClick={onEdit}
-    >
-      <Pencil className="size-4" />
-    </Button>
-    {canDeactivate && onDeactivate && deactivateLabel ? (
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        aria-label={deactivateLabel}
-        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-        onClick={onDeactivate}
-      >
-        <Trash2 className="size-4" />
-      </Button>
-    ) : null}
+  <div className="flex items-center justify-end">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label={menuLabel}
+          className="size-8 rounded-md text-muted-foreground"
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem disabled={editDisabled} onSelect={onEdit}>
+          <Pencil className="size-4" />
+          {editLabel}
+        </DropdownMenuItem>
+        {canDeactivate && onDeactivate && deactivateLabel ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-destructive"
+              onSelect={onDeactivate}
+            >
+              <Trash2 className="size-4" />
+              {deactivateLabel}
+            </DropdownMenuItem>
+          </>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   </div>
 )

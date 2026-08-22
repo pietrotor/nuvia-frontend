@@ -1,13 +1,15 @@
 import { Badge, type TColumnDef } from 'design-system-eduno'
 import { useMemo } from 'react'
 
-import { StatusBadge } from '@/components/StatusBadge'
 import {
+  IdentityCell,
+  MutedTextCell,
   PhoneCell,
-  PrimarySecondaryCell,
   RowActions,
-  ScheduleCell
+  ScheduleCell,
+  StatusCell
 } from '@/components/table-cells'
+import type { CountryCode } from 'libphonenumber-js'
 
 import { BRANCHES_COPY } from '../../constants'
 import type { IBranch } from '../../types'
@@ -15,11 +17,13 @@ import type { IBranch } from '../../types'
 interface IUseBranchColumnsOptions {
   onEdit: (branch: IBranch) => void
   onDeactivate: (branch: IBranch) => void
+  businessCountry?: CountryCode
 }
 
 export const useBranchColumns = ({
   onEdit,
-  onDeactivate
+  onDeactivate,
+  businessCountry
 }: IUseBranchColumnsOptions): TColumnDef<IBranch>[] => {
   return useMemo(
     () => [
@@ -27,23 +31,34 @@ export const useBranchColumns = ({
         id: 'name',
         accessorKey: 'name',
         header: BRANCHES_COPY.columns.name,
+        meta: { pinned: 'left' },
+        minSize: 200,
         cell: ({ row }) => {
           const branch = row.original
 
           return (
-            <PrimarySecondaryCell
+            <IdentityCell
               primary={
-                <span className="inline-flex flex-wrap items-center gap-2">
-                  <span>{branch.name}</span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="truncate">{branch.name}</span>
                   {branch.isPrimary ? (
                     <Badge variant="outline">{BRANCHES_COPY.primaryBadge}</Badge>
                   ) : null}
                 </span>
               }
-              secondary={branch.address ?? BRANCHES_COPY.noAddress}
             />
           )
         }
+      },
+      {
+        /** The address was the name's subtitle; it is an attribute, so it is a column. */
+        id: 'address',
+        header: BRANCHES_COPY.columns.address,
+        cell: ({ row }) => (
+          <MutedTextCell emptyLabel={BRANCHES_COPY.noAddress}>
+            {row.original.address}
+          </MutedTextCell>
+        )
       },
       {
         id: 'phone',
@@ -51,6 +66,7 @@ export const useBranchColumns = ({
         cell: ({ row }) => (
           <PhoneCell
             phoneE164={row.original.phone}
+            businessCountry={businessCountry}
             emptyLabel={BRANCHES_COPY.noPhone}
           />
         )
@@ -65,17 +81,21 @@ export const useBranchColumns = ({
       {
         id: 'status',
         header: BRANCHES_COPY.columns.status,
-        cell: ({ row }) => <StatusBadge isActive={row.original.isActive} />
+        cell: ({ row }) => <StatusCell isActive={row.original.isActive} />
       },
       {
         id: 'actions',
-        header: BRANCHES_COPY.columns.actions,
+        header: () => (
+          <span className="sr-only">{BRANCHES_COPY.columns.actions}</span>
+        ),
         enableHiding: false,
+        meta: { align: 'right', headerLabel: BRANCHES_COPY.columns.actions },
         cell: ({ row }) => {
           const branch = row.original
 
           return (
             <RowActions
+              menuLabel={BRANCHES_COPY.actionsMenu}
               editLabel={BRANCHES_COPY.edit}
               onEdit={() => onEdit(branch)}
               deactivateLabel={BRANCHES_COPY.deactivate}
@@ -86,6 +106,6 @@ export const useBranchColumns = ({
         }
       }
     ],
-    [onDeactivate, onEdit]
+    [onDeactivate, onEdit, businessCountry]
   )
 }

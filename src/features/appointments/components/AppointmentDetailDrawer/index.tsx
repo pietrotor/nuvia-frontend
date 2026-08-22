@@ -3,7 +3,7 @@ import {
   Button,
   CalendarDays,
   Clock,
-  Drawer,
+  ErrorField,
   Smartphone,
   Sparkles,
   User
@@ -11,22 +11,33 @@ import {
 import { DateTime } from 'luxon'
 import { useState, type ReactNode } from 'react'
 
+import { DrawerLayerId, StackedDrawer } from '@/components'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { cn } from '@/utils/cn'
+import { whatsappLink } from '@/utils/contactLinks'
 import { formatMoney } from '@/utils/formatMoney'
-
+import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 import {
   AGENDA_COPY,
   APPOINTMENT_ACTION_META,
   APPOINTMENT_DURATION_COPY,
   APPOINTMENT_STATUS_META,
-  DEPOSIT_AT_RISK_MESSAGE
+  DEPOSIT_AT_RISK_MESSAGE,
+  appointmentStatusLabel
 } from '../../constants'
 import { useAppointmentActions } from '../../hooks/useAppointmentActions'
-import { AppointmentActionEnum } from '../../types'
+import { useAppointment } from '../../services/useAppointment'
+import {
+  AppointmentActionEnum,
+  AppointmentStatusEnum,
+  type IAppointment
+} from '../../types'
 import { availableActions } from '../../utils/availableActions'
 import { AppointmentDurationField } from '../AppointmentDurationField'
 import { ConfirmActionDialog } from '../ConfirmActionDialog'
+import { DepositReceiptSection } from '../DepositReceiptSection'
 import { RescheduleAppointmentDrawer } from '../RescheduleAppointmentDrawer'
 import { AppointmentDetailDrawerSkeleton } from './Skeleton'
 import type { IAppointmentDetailDrawerProps } from './types'
@@ -50,8 +61,31 @@ const DetailRow = ({ icon, label, action, children }: IDetailRowProps) => (
   </div>
 )
 
+const freshestDepositState = (
+  snapshot: IAppointment | null,
+  fetched: IAppointment | undefined
+): IAppointment | null => {
+  if (!snapshot) return fetched ?? null
+  if (!fetched) return snapshot
+  if (Boolean(snapshot.depositVerifiedAt) !== Boolean(fetched.depositVerifiedAt))
+    return fetched.depositVerifiedAt ? fetched : snapshot
+  if (snapshot.hasDepositReceipt !== fetched.hasDepositReceipt)
+    return fetched.hasDepositReceipt ? fetched : snapshot
+  if (snapshot.depositReceiptReceivedAt && fetched.depositReceiptReceivedAt) {
+    return Date.parse(fetched.depositReceiptReceivedAt) >
+      Date.parse(snapshot.depositReceiptReceivedAt)
+      ? fetched
+      : snapshot
+  }
+  if (snapshot.status !== fetched.status) {
+    if (snapshot.status === AppointmentStatusEnum.PENDING_DEPOSIT) return fetched
+    if (fetched.status === AppointmentStatusEnum.PENDING_DEPOSIT) return snapshot
+  }
+  return snapshot
+}
+
 export const AppointmentDetailDrawer = ({
-  appointment,
+  appointment: appointmentSnapshot,
   professionals,
   services,
   timeZone,
@@ -59,10 +93,19 @@ export const AppointmentDetailDrawer = ({
   isLoading = false,
   onClose
 }: IAppointmentDetailDrawerProps) => {
+  const appointmentQuery = useAppointment({
+    id: appointmentSnapshot?.id ?? null
+  })
+  const appointment = freshestDepositState(
+    appointmentSnapshot,
+    appointmentQuery.data
+  )
+  const { countryCode } = useBusinessCountry()
   const [pendingAction, setPendingAction] =
     useState<AppointmentActionEnum | null>(null)
   /** Minutes being tried out, and null whenever nobody is changing the length. */
   const [draftDuration, setDraftDuration] = useState<number | null>(null)
+  const [hasSubmittedDuration, setHasSubmittedDuration] = useState(false)
   const overlay = useAnimatedOverlay({
     isOpen: Boolean(appointment) || isLoading,
     onClose
@@ -88,21 +131,31 @@ export const AppointmentDetailDrawer = ({
   }
 
   if (isLoading) {
+    /* Same root shape as the loaded branch so the Drawer keeps its identity when the
+     * appointment arrives: a different root would remount the sheet and replay its
+     * entrance animation over the skeleton. */
     return (
-      <Drawer
-        open={overlay.isOpen}
-        onOpenChange={open => !open && close()}
-        title="Cargando la cita…"
-        size="sm"
-      >
-        <div aria-busy="true">
-          <AppointmentDetailDrawerSkeleton />
-        </div>
-      </Drawer>
+      <>
+        <StackedDrawer
+          layerId={DrawerLayerId.AppointmentDetail}
+          open={overlay.isOpen}
+          onOpenChange={open => !open && close()}
+          title="Cargando la cita…"
+          size="sm"
+        >
+          <div aria-busy="true">
+            <AppointmentDetailDrawerSkeleton />
+          </div>
+        </StackedDrawer>
+      </>
     )
   }
 
   if (!appointment) return null
+
+  const bookingContact = appointment.bookingContact ?? appointment.client
+  const bookingAnswers = appointment.bookingAnswers ?? []
+  const clientName = appointment.client.name ?? AGENDA_COPY.unnamedClient
 
   const status = APPOINTMENT_STATUS_META[appointment.status]
   const start = DateTime.fromISO(appointment.startsAt, {
@@ -128,10 +181,11 @@ export const AppointmentDetailDrawer = ({
 
   return (
     <>
-      <Drawer
+      <StackedDrawer
+        layerId={DrawerLayerId.AppointmentDetail}
         open={overlay.isOpen}
         onOpenChange={open => !open && close()}
-        title={appointment.client.name}
+        title={clientName}
         description={appointment.service.name}
         size="sm"
       >
@@ -142,7 +196,7 @@ export const AppointmentDetailDrawer = ({
               status.badge
             )}
           >
-            {status.label}
+            {appointmentStatusLabel(appointment)}
           </span>
 
           {depositAtRisk && (
@@ -183,8 +237,18 @@ export const AppointmentDetailDrawer = ({
                   durationMinutes={draftDuration}
                   timeZone={timeZone}
                   catalogDurationMinutes={catalogDuration}
-                  onChange={setDraftDuration}
+                  onChange={next => {
+                    setDraftDuration(next)
+                    setHasSubmittedDuration(false)
+                  }}
                   disabled={isPending}
+                />
+                <ErrorField
+                  error={
+                    hasSubmittedDuration && draftDuration < 15
+                      ? MESSAGE_VALIDATION_ERRORS.numberRange(15, 1440)
+                      : undefined
+                  }
                 />
 
                 <div className="flex gap-2">
@@ -201,13 +265,15 @@ export const AppointmentDetailDrawer = ({
                     size="sm"
                     isLoading={isPending}
                     disabled={isPending || draftDuration === durationMinutes}
-                    onClick={() =>
+                    onClick={() => {
+                      setHasSubmittedDuration(true)
+                      if (draftDuration < 15) return
                       changeDuration({
                         id: appointment.id,
                         startsAt: appointment.startsAt,
                         durationMinutes: draftDuration
                       })
-                    }
+                    }}
                     fullWidth
                   >
                     {APPOINTMENT_DURATION_COPY.save}
@@ -235,16 +301,59 @@ export const AppointmentDetailDrawer = ({
             </DetailRow>
 
             <DetailRow icon={<Smartphone className="size-4" />} label="Contacto">
-              <a
-                href={`https://wa.me/${appointment.client.phoneE164.replace('+', '')}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-primary underline-offset-2 hover:underline"
-              >
-                {appointment.client.phoneE164}
-              </a>
+              {appointment.client.phoneE164 ? (
+                <a
+                  href={whatsappLink(appointment.client.phoneE164)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary underline-offset-2 hover:underline"
+                >
+                  <PhoneDisplay
+                    phoneE164={appointment.client.phoneE164}
+                    businessCountry={countryCode}
+                  />
+                </a>
+              ) : (
+                <PhoneDisplay phoneE164={null} businessCountry={countryCode} />
+              )}
             </DetailRow>
+
+            {bookingContact.id !== appointment.client.id && (
+              <DetailRow icon={<User className="size-4" />} label="Quién reservó">
+                {AGENDA_COPY.bookedBy(
+                  bookingContact.name ?? AGENDA_COPY.unnamedClient
+                )}
+              </DetailRow>
+            )}
+
+            {bookingAnswers.length > 0 && (
+              <DetailRow
+                icon={<Sparkles className="size-4" />}
+                label={AGENDA_COPY.bookingAnswers}
+              >
+                <ul className="flex flex-col gap-2">
+                  {bookingAnswers.map(answer => (
+                    <li key={`${answer.questionId ?? answer.prompt}-${answer.value}`}>
+                      <p className="text-xs font-normal text-muted-foreground">
+                        {answer.prompt}
+                      </p>
+                      <p>
+                        {answer.kind === 'yes_no'
+                          ? answer.value === 'no'
+                            ? 'No'
+                            : 'Sí'
+                          : answer.value}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </DetailRow>
+            )}
           </div>
+
+          {appointment.depositAmount && (
+            <DepositReceiptSection appointment={appointment} />
+          )}
 
           {actions.length > 0 && (
             <div className="flex flex-col gap-2 border-t border-border pt-4">
@@ -262,14 +371,14 @@ export const AppointmentDetailDrawer = ({
             </div>
           )}
         </div>
-      </Drawer>
+      </StackedDrawer>
 
       <ConfirmActionDialog
         isOpen={Boolean(confirming && !confirming.opensPanel)}
         question={
           confirming
             ? confirming.question({
-                clientName: appointment.client.name,
+                clientName,
                 time
               })
             : ''

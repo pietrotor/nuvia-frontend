@@ -1,8 +1,10 @@
 import { Button } from 'design-system-eduno'
 import { DateTime } from 'luxon'
+import type { ReactNode } from 'react'
 
 import { DetailSection } from '@/components/DetailSection'
-import { formatPhoneDisplay } from '@/utils/formatPhoneDisplay'
+import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 
 import { CLIENTS_COPY } from '../../../../constants'
 import type { IClient } from '../../../../types'
@@ -14,24 +16,30 @@ interface IClientDataSectionProps {
 
 interface IClientDataFieldProps {
   label: string
-  value?: string | null
+  value?: ReactNode
 }
 
-const ClientDataField = ({ label, value }: IClientDataFieldProps) => (
-  <div className="flex min-w-0 flex-col gap-1">
-    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-      {label}
-    </dt>
-    <dd className="break-words text-sm font-medium text-foreground">
-      {value?.trim() || CLIENTS_COPY.detail.noData}
-    </dd>
-  </div>
-)
+const ClientDataField = ({ label, value }: IClientDataFieldProps) => {
+  const isEmpty =
+    value == null || (typeof value === 'string' && !value.trim())
+
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </dt>
+      <dd className="break-words text-sm font-medium text-foreground">
+        {isEmpty ? CLIENTS_COPY.detail.noData : value}
+      </dd>
+    </div>
+  )
+}
 
 export const ClientDataSection = ({
   client,
   onEdit
 }: IClientDataSectionProps) => {
+  const { countryCode } = useBusinessCountry()
   const birthDate = client.birthDate
     ? DateTime.fromISO(client.birthDate)
         .setLocale('es')
@@ -52,7 +60,14 @@ export const ClientDataSection = ({
           <ClientDataField label={CLIENTS_COPY.fields.name} value={client.name} />
           <ClientDataField
             label={CLIENTS_COPY.fields.phone}
-            value={formatPhoneDisplay(client.phoneE164)}
+            value={
+              client.phoneE164 ? (
+                <PhoneDisplay
+                  phoneE164={client.phoneE164}
+                  businessCountry={countryCode}
+                />
+              ) : null
+            }
           />
           <ClientDataField
             label={CLIENTS_COPY.fields.email}

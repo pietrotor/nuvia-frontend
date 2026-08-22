@@ -1,15 +1,10 @@
-import {
-  Alert,
-  Button,
-  EmptyState,
-  Plus,
-  Selector
-} from 'design-system-eduno'
+import { Alert, Button, EmptyState, Plus, Tooltip } from 'design-system-eduno'
 import { useQueryClient } from '@tanstack/react-query'
 import { DateTime } from 'luxon'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { BranchSelector } from '@/components/BranchSelector'
 import { LoadingOverlay } from '@/components/LoadingOverlay'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
@@ -18,13 +13,14 @@ import { cn } from '@/utils/cn'
 import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 
 import {
+  AgendaBar,
   AgendaCalendar,
   AgendaFilters,
   AgendaProfessionalOrderSheet,
   AgendaStatusFilter,
   AppointmentDetailDrawer,
   AppointmentFormDrawer,
-  ConfirmActionDialog,
+  MoveAppointmentDialog,
   ScheduleBlockDetailDrawer,
   ScheduleBlockFormDrawer,
   SlotChoicePopover
@@ -33,13 +29,16 @@ import type { IAgendaSlotAnchor } from '../../components'
 import {
   AGENDA_COPY,
   AGENDA_QUERY_KEYS,
-  APPOINTMENT_ACTION_META,
   DEPOSIT_AT_RISK_MESSAGE
 } from '../../constants'
+import { TOOLTIP_DELAY_MS } from '../../components/AgendaCalendar/constants'
 import { useAgendaFilters } from '../../hooks/useAgendaFilters'
 import { useAgendaLiveUpdates } from '../../hooks/useAgendaLiveUpdates'
 import { useAgendaProfessionalOrder } from '../../hooks/useAgendaProfessionalOrder'
-import { useAgendaShortcuts } from '../../hooks/useAgendaShortcuts'
+import {
+  AGENDA_SHORTCUT_KEYS,
+  useAgendaShortcuts
+} from '../../hooks/useAgendaShortcuts'
 import { useAppointmentMove } from '../../hooks/useAppointmentMove'
 import { useAppointment } from '../../services/useAppointment'
 import { useAppointments } from '../../services/useAppointments'
@@ -47,10 +46,11 @@ import { useScheduleBlocks } from '../../services/useScheduleBlocks'
 import {
   AgendaPanelEnum,
   AgendaViewEnum,
-  AppointmentActionEnum,
   type IScheduleBlock
 } from '../../types'
 import { toAgendaPeriodTitle } from '../../utils/toAgendaPeriodTitle'
+import { filterProfessionalsByServices } from '../../utils/filterProfessionalsByServices'
+import { toSlotConflict } from '../../utils/toSlotConflict'
 
 // The agent books through WhatsApp while the panel is open, so the agenda cannot sit on
 // the app-wide `staleTime: Infinity`.
@@ -111,18 +111,55 @@ export const Agenda = () => {
     syncWithProfessionals
   } = useAgendaProfessionalOrder()
 
-  const branchOptions = useMemo(
-    () => branches.map(({ id, name }) => ({ value: id, label: name })),
-    [branches]
+  const activeProfessionals = useMemo(
+    () =>
+      sortProfessionals(
+        team.professionals.filter(professional => professional.isActive)
+      ),
+    [team.professionals, sortProfessionals]
   )
+
+  const activeServices = useMemo(
+    () => (servicesQuery.data ?? []).filter(service => service.isActive),
+    [servicesQuery.data]
+  )
+
+  useEffect(() => {
+    syncWithProfessionals(activeProfessionals.map(professional => professional.id))
+  }, [activeProfessionals, syncWithProfessionals])
+
+  // Service focus narrows who has a column (who can perform it). It does not hide their
+  // other appointments — occupancy stays on the grid so empty slots stay truthful.
+  const columns = useMemo(() => {
+    const byProfessional =
+      professionalIds.length === 0
+        ? activeProfessionals
+        : activeProfessionals.filter(professional =>
+            professionalIds.includes(professional.id)
+          )
+
+    return filterProfessionalsByServices({
+      professionals: byProfessional,
+      services: activeServices,
+      serviceIds
+    })
+  }, [activeProfessionals, professionalIds, activeServices, serviceIds])
+
+  // Scope the list to visible columns when any column filter is on. Empty columns with a
+  // filter active mean nobody matches — leave professionalIds unset and show an empty grid
+  // rather than an unrestricted IN that the API treats as "no filter".
+  const apiProfessionalIds = useMemo(() => {
+    if (professionalIds.length === 0 && serviceIds.length === 0) return undefined
+    if (columns.length === 0) return undefined
+
+    return columns.map(professional => professional.id)
+  }, [professionalIds, serviceIds, columns])
 
   const appointmentsQuery = useAppointments({
     params: {
       ...range,
       branchId: branch?.id,
-      professionalIds:
-        professionalIds.length > 0 ? professionalIds : undefined,
-      serviceIds: serviceIds.length > 0 ? serviceIds : undefined,
+      professionalIds: apiProfessionalIds,
       statuses: apiStatuses
     },
     config: {
@@ -139,28 +176,6 @@ export const Agenda = () => {
     }
   })
 
-  const activeProfessionals = useMemo(
-    () =>
-      sortProfessionals(
-        team.professionals.filter(professional => professional.isActive)
-      ),
-    [team.professionals, sortProfessionals]
-  )
-
-  useEffect(() => {
-    syncWithProfessionals(activeProfessionals.map(professional => professional.id))
-  }, [activeProfessionals, syncWithProfessionals])
-
-  const columns = useMemo(
-    () =>
-      professionalIds.length === 0
-        ? activeProfessionals
-        : activeProfessionals.filter(professional =>
-            professionalIds.includes(professional.id)
-          ),
-    [activeProfessionals, professionalIds]
-  )
-
   const handleProfessionalReorder = (activeId: string, overId: string) => {
     reorderVisible(
       columns.map(professional => professional.id),
@@ -176,11 +191,6 @@ export const Agenda = () => {
       overId
     )
   }
-
-  const activeServices = useMemo(
-    () => (servicesQuery.data ?? []).filter(service => service.isActive),
-    [servicesQuery.data]
-  )
 
   const move = useAppointmentMove({
     timeZone,
@@ -202,9 +212,44 @@ export const Agenda = () => {
     closeCreationPanel()
   }
 
-  const appointments = useMemo(
-    () => move.preview(appointmentsQuery.data ?? []),
-    [appointmentsQuery.data, move]
+  const appointments = useMemo(() => {
+    const previewed = move.preview(appointmentsQuery.data ?? [])
+
+    // When a column filter is on but nobody matched, the API was left unrestricted — keep
+    // the grid empty so week/month do not paint other people's occupancy.
+    if (
+      (professionalIds.length > 0 || serviceIds.length > 0) &&
+      columns.length === 0
+    ) {
+      return []
+    }
+
+    return previewed
+  }, [
+    appointmentsQuery.data,
+    move,
+    professionalIds.length,
+    serviceIds.length,
+    columns.length
+  ])
+
+  /* What already holds the stretch being decided on, read from the same data the grid is
+   * drawing so the choice on screen never contradicts the cards behind it. Computed here
+   * and not carried in the selection because the picked hours live in the URL: reloading
+   * the page has to reach the same answer. */
+  const slotConflict = useMemo(
+    () =>
+      selectedSlot
+        ? toSlotConflict({
+            appointments,
+            blocks: blocksQuery.data ?? [],
+            start: selectedSlot.start,
+            end: selectedSlot.end,
+            professionalId: selectedSlot.professionalId,
+            timeZone
+          })
+        : null,
+    [selectedSlot, appointments, blocksQuery.data, timeZone]
   )
 
   // The detail prefers the copy already on screen and only asks the API when the link
@@ -277,95 +322,98 @@ export const Agenda = () => {
     view === AgendaViewEnum.DAY && activeProfessionals.length >= 2
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 p-3 sm:gap-4 sm:p-4 md:p-0">
-      {/* Two zones, and this is the first: what is being looked at. The bar inside the
-        * calendar owns *when*. Everything that used to sit on a row of its own — the legend,
-        * the two loose buttons — is a control here now, so the grid starts one row higher. */}
-      <header className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-              {AGENDA_COPY.title}
-            </h1>
-            <p aria-hidden className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-              {appointmentsQuery.isLoading
-                ? AGENDA_COPY.loadingCount
-                : AGENDA_COPY.count(appointments.length)}
-            </p>
-            {/* Changing the day repaints the whole grid and says nothing out loud. The
-              * period travels with the count because "3 citas" on its own does not tell
-              * you which day answered. */}
-            <p role="status" aria-live="polite" className="sr-only">
-              {announcement}
-            </p>
-          </div>
+    <div className="flex h-full min-h-0 flex-col gap-2 p-2 sm:gap-4 sm:p-4 md:p-0">
+      {/* The word "Agenda" is already lit up in the sidebar, and on a calendar the title is
+        * the day being shown. Keeping it visible cost a whole row above the grid for
+        * something nobody reads twice; it stays for whoever is listening instead of
+        * looking. */}
+      <h1 className="sr-only">{AGENDA_COPY.title}</h1>
 
-          {/* Beside the title on a phone, where a row is expensive; back with the rest of
-            * the controls once there is room for one line. */}
-          <Button
-            onClick={() => openBooking()}
-            className="h-11 shrink-0 sm:h-10 xl:hidden"
-          >
-            <Plus className="size-4" />
-            {AGENDA_COPY.newAppointment}
-          </Button>
-        </div>
+      {/* Changing the day repaints the whole grid and says nothing out loud. The period
+        * travels with the count because "3 citas" on its own does not tell you which day
+        * answered. */}
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
-        {/* Wraps instead of scrolling: a control that slid off the edge of a strip is a
-          * control a person who is not used to software will never find. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {showBranchSelector && branch ? (
-            <div className="w-[11rem] shrink-0 sm:w-[13rem]">
-              <Selector
-                options={branchOptions}
-                value={branch.id}
-                onValueChange={setBranchId}
-                placeholder={AGENDA_COPY.branchPlaceholder}
-                aria-label={AGENDA_COPY.branchAriaLabel}
-              />
-            </div>
-          ) : null}
+      <AgendaBar
+        date={date}
+        view={view}
+        timeZone={timeZone}
+        summary={
+          appointmentsQuery.isLoading
+            ? AGENDA_COPY.loadingCount
+            : AGENDA_COPY.count(appointments.length)
+        }
+        onDateChange={setDate}
+        onViewChange={setView}
+        context={
+          showBranchSelector && branch ? (
+            <BranchSelector
+              branches={branches}
+              value={branch.id}
+              onChange={branchId => branchId && setBranchId(branchId)}
+              placeholder={AGENDA_COPY.branchPlaceholder}
+              ariaLabel={AGENDA_COPY.branchAriaLabel}
+              className="w-[8.5rem] shrink-0 sm:w-[10.5rem]"
+            />
+          ) : null
+        }
+        filters={
+          /* These controls only change what remains visible. The branch is context and
+           * column order is layout, so neither belongs in this group. */
+          <>
+            <AgendaStatusFilter
+              statuses={statuses}
+              onStatusesChange={setStatuses}
+            />
 
-          <AgendaStatusFilter
-            statuses={statuses}
-            onStatusesChange={setStatuses}
-          />
-
-          <AgendaFilters
-            professionals={activeProfessionals}
-            services={activeServices}
-            professionalIds={professionalIds}
-            serviceIds={serviceIds}
-            onProfessionalIdsChange={setProfessionalIds}
-            onServiceIdsChange={setServiceIds}
-            onApply={({
-              professionalIds: nextProfessionalIds,
-              serviceIds: nextServiceIds
-            }) =>
-              setFilters({
+            <AgendaFilters
+              professionals={activeProfessionals}
+              services={activeServices}
+              professionalIds={professionalIds}
+              serviceIds={serviceIds}
+              onProfessionalIdsChange={setProfessionalIds}
+              onServiceIdsChange={setServiceIds}
+              onApply={({
                 professionalIds: nextProfessionalIds,
-                serviceIds: nextServiceIds,
-                statuses
-              })
-            }
-          />
-
-          {canOrderColumns && (
+                serviceIds: nextServiceIds
+              }) =>
+                setFilters({
+                  professionalIds: nextProfessionalIds,
+                  serviceIds: nextServiceIds,
+                  statuses
+                })
+              }
+            />
+          </>
+        }
+        layout={
+          canOrderColumns ? (
             <AgendaProfessionalOrderSheet
               professionals={activeProfessionals}
               onReorder={handleTeamReorder}
             />
-          )}
-
-          <Button
-            onClick={() => openBooking()}
-            className="hidden h-10 shrink-0 xl:inline-flex"
+          ) : null
+        }
+        action={
+          <Tooltip
+            content={AGENDA_COPY.withShortcut(
+              AGENDA_COPY.newAppointment,
+              AGENDA_SHORTCUT_KEYS.newAppointment
+            )}
+            delayDuration={TOOLTIP_DELAY_MS}
           >
-            <Plus className="size-4" />
-            {AGENDA_COPY.newAppointment}
-          </Button>
-        </div>
-      </header>
+            <Button
+              onClick={() => openBooking()}
+              className="h-11 w-full min-w-0 sm:h-10 sm:w-auto"
+            >
+              <Plus className="size-4" />
+              {AGENDA_COPY.newAppointment}
+            </Button>
+          </Tooltip>
+        }
+      />
 
       {hasFailed && (
         <Alert
@@ -388,12 +436,12 @@ export const Agenda = () => {
         <Alert variant="destructive">{DEPOSIT_AT_RISK_MESSAGE}</Alert>
       )}
 
-      {/* One surface, drawn by its shadow. The hairline rides inside it, so the grid is not
-        * fenced in by a solid line on top of the one under the bar and the one under the
-        * column names. */}
+      {/* One surface, drawn by depth alone. The grid already carries a line under the bar,
+        * another under the names and one per hour: a frame around all of them turns the
+        * agenda into a box instead of the page. */}
       <section
         aria-label={AGENDA_COPY.gridRegion}
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-surface"
+        className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-card shadow-panel"
       >
         {isChromeLoading ? null : activeProfessionals.length === 0 ? (
           <div className="flex flex-1 items-center justify-center p-6">
@@ -415,6 +463,7 @@ export const Agenda = () => {
               appointments={appointments}
               overviewAppointments={appointmentsQuery.data ?? []}
               services={activeServices}
+              focusServiceIds={serviceIds}
               professionals={columns}
               blocks={blocksQuery.data ?? []}
               timeZone={timeZone}
@@ -469,16 +518,8 @@ export const Agenda = () => {
         )}
       </section>
 
-      <ConfirmActionDialog
-        isOpen={Boolean(move.question)}
-        question={move.question ?? ''}
-        confirmLabel={
-          APPOINTMENT_ACTION_META[AppointmentActionEnum.RESCHEDULE]
-            .confirmLabel
-        }
-        variant={
-          APPOINTMENT_ACTION_META[AppointmentActionEnum.RESCHEDULE].variant
-        }
+      <MoveAppointmentDialog
+        summary={move.summary}
         isPending={move.isPending}
         onConfirm={move.confirm}
         onClose={move.dismiss}
@@ -492,6 +533,7 @@ export const Agenda = () => {
             selectedSlot.end
           ).toFormat('HH:mm')}`}
           anchor={selectedSlot.anchor}
+          conflict={slotConflict}
           onChooseAppointment={() => openBooking(selectedSlot)}
           onChooseBlock={() => openBlocking(selectedSlot)}
           onClose={closeCreation}
@@ -510,7 +552,8 @@ export const Agenda = () => {
             startsAt: selectedSlot?.start,
             lockSlot: Boolean(
               selectedSlot?.professionalId && selectedSlot?.start
-            )
+            ),
+            serviceId: serviceIds.length === 1 ? serviceIds[0] : undefined
           }}
           onClose={closeCreation}
         />

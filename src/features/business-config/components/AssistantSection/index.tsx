@@ -94,7 +94,7 @@ export const AssistantSection = ({ config }: ISettingsSectionProps) => {
           required: MESSAGE_VALIDATION_ERRORS.required,
           minLength: {
             value: 2,
-            message: MESSAGE_VALIDATION_ERRORS.required
+            message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
           }
         }}
         render={({ field, fieldState }) => (
@@ -102,13 +102,14 @@ export const AssistantSection = ({ config }: ISettingsSectionProps) => {
             htmlFor="config-agent-name"
             label={fields.agentName.label}
             hint={fields.agentName.hint}
-            error={fieldState.error?.message}
           >
             <Input
               id="config-agent-name"
               {...field}
               disabled={isPending}
               className="sm:max-w-xs"
+              error={fieldState.error?.message}
+              hasError={Boolean(fieldState.error)}
             />
           </SettingsField>
         )}

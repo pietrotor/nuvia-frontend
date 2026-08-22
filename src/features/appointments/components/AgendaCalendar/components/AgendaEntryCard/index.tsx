@@ -1,6 +1,10 @@
 import { cn } from '@/utils/cn'
 
-import { APPOINTMENT_STATUS_META } from '../../../../constants'
+import {
+  AGENDA_COPY,
+  APPOINTMENT_STATUS_META,
+  appointmentStatusLabel
+} from '../../../../constants'
 import { APPOINTMENT_STATUS_ICONS } from '../../../../constants/statusIcons'
 import { AGENDA_ENTRY_COPY } from '../../constants'
 import { AgendaEntryKindEnum } from '../../types'
@@ -43,6 +47,7 @@ export const AgendaEntryCard = ({
   if (!appointment) return null
 
   const status = APPOINTMENT_STATUS_META[appointment.status]
+  const statusLabel = appointmentStatusLabel(appointment)
   const { icon: StatusIcon, tone: statusTone } =
     APPOINTMENT_STATUS_ICONS[appointment.status]
   const { startLabel, endLabel, durationMinutes } = toEntryTiming(event)
@@ -58,7 +63,7 @@ export const AgendaEntryCard = ({
    * service is one click away in the detail. */
   const secondary = [
     timeLabel,
-    status.label,
+    statusLabel,
     isCompact ? null : appointment.service.name,
     showProfessional ? appointment.professional.name : null
   ]
@@ -66,10 +71,10 @@ export const AgendaEntryCard = ({
     .join(' · ')
 
   const ariaLabel = [
-    appointment.client.name,
+    appointment.client.name ?? AGENDA_COPY.unnamedClient,
     rangeLabel,
     AGENDA_ENTRY_COPY.duration(durationMinutes),
-    status.label,
+    statusLabel,
     appointment.service.name,
     showProfessional ? appointment.professional.name : null
   ]
@@ -99,7 +104,7 @@ export const AgendaEntryCard = ({
               status.isDimmed && 'line-through decoration-1'
             )}
           >
-            {appointment.client.name}
+            {appointment.client.name ?? AGENDA_COPY.unnamedClient}
           </p>
         </div>
         <p className="truncate text-xs leading-tight text-foreground/70">
