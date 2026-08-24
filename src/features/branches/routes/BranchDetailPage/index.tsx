@@ -9,6 +9,9 @@ import {
 import { useParams } from 'react-router-dom'
 
 import { DetailHeader } from '@/components/DetailHeader'
+import { useAuthStore } from '@/features/auth/store'
+import { UserRoleEnum } from '@/features/auth/types'
+import { BranchDepositQrsSection } from '@/features/deposits'
 import { routerManager } from '@/routes'
 import { AppRoutesEnum } from '@/utils/constants/routes'
 
@@ -24,6 +27,9 @@ import { BranchDetailSkeleton } from './Skeleton'
 export const BranchDetailPage = () => {
   const { branchId } = useParams<{ branchId: string }>()
   const branchQuery = useBranch({ id: branchId ?? null })
+  const canManageDeposits = useAuthStore(state =>
+    state.hasRole(UserRoleEnum.OWNER)
+  )
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-0">
@@ -54,17 +60,24 @@ export const BranchDetailPage = () => {
         </div>
       ) : (
         <Tabs defaultValue="data" className="flex flex-col gap-4">
-          <TabsList>
-            <TabsTrigger value="data">{BRANCHES_COPY.tabs.data}</TabsTrigger>
-            <TabsTrigger value="hours">{BRANCHES_COPY.tabs.hours}</TabsTrigger>
-            <TabsTrigger value="team">{BRANCHES_COPY.tabs.team}</TabsTrigger>
-            <TabsTrigger value="services">
-              {BRANCHES_COPY.tabs.services}
-            </TabsTrigger>
-            <TabsTrigger value="notifications">
-              {BRANCHES_COPY.tabs.notifications}
-            </TabsTrigger>
-          </TabsList>
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <TabsList>
+              <TabsTrigger value="data">{BRANCHES_COPY.tabs.data}</TabsTrigger>
+              <TabsTrigger value="hours">{BRANCHES_COPY.tabs.hours}</TabsTrigger>
+              <TabsTrigger value="team">{BRANCHES_COPY.tabs.team}</TabsTrigger>
+              <TabsTrigger value="services">
+                {BRANCHES_COPY.tabs.services}
+              </TabsTrigger>
+              {canManageDeposits ? (
+                <TabsTrigger value="deposits">
+                  {BRANCHES_COPY.tabs.deposits}
+                </TabsTrigger>
+              ) : null}
+              <TabsTrigger value="notifications">
+                {BRANCHES_COPY.tabs.notifications}
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="data">
             <BranchDataSection branch={branchQuery.data} />
@@ -81,6 +94,15 @@ export const BranchDetailPage = () => {
           <TabsContent value="services">
             <BranchServicesSection branchId={branchId} />
           </TabsContent>
+
+          {canManageDeposits ? (
+            <TabsContent value="deposits">
+              <BranchDepositQrsSection
+                branchId={branchId}
+                branchName={branchQuery.data.name}
+              />
+            </TabsContent>
+          ) : null}
 
           <TabsContent value="notifications">
             <BranchNotificationsSection branchId={branchId} />

@@ -8,7 +8,11 @@ import { SkeletonField, SkeletonLine, SkeletonTabsList } from '@/components/skel
  */
 export const BranchDetailSkeleton = () => (
   <div className="flex flex-col gap-4" aria-hidden>
-    <SkeletonTabsList widths={['w-14', 'w-16', 'w-14', 'w-20']} />
+    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+      <SkeletonTabsList
+        widths={['w-14', 'w-16', 'w-14', 'w-20', 'w-16', 'w-16']}
+      />
+    </div>
 
     <Card>
       <CardHeader>

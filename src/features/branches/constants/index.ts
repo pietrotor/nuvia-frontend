@@ -30,6 +30,7 @@ export const BRANCHES_COPY = {
     hours: 'Horarios',
     team: 'Equipo',
     services: 'Servicios',
+    deposits: 'Señas',
     notifications: 'Avisos'
   },
   columns: {
