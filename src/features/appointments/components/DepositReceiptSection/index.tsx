@@ -30,7 +30,7 @@ import { useUploadDepositReceipt } from '../../services/useUploadDepositReceipt'
 import { useVerifyDeposit } from '../../services/useVerifyDeposit'
 import { ConfirmActionDialog } from '../ConfirmActionDialog'
 
-const RECEIPT_MAX_SIZE_BYTES = 2 * 1024 * 1024
+const RECEIPT_MAX_SIZE_BYTES = 10 * 1024 * 1024
 const RECEIPT_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp'])
 
 interface IDepositReceiptSectionProps {

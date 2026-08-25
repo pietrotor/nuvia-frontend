@@ -75,7 +75,7 @@ export const PROFESSIONALS_COPY = {
     weeklyHours: 'Horario semanal',
     isActive: 'Activo',
     photo: 'Foto',
-    photoHint: 'PNG, JPG o WEBP de hasta 2 MB.',
+    photoHint: 'PNG, JPG o WEBP de hasta 10 MB.',
     photoUpload: 'Subir foto',
     photoChange: 'Cambiar foto',
     photoRemove: 'Quitar foto',

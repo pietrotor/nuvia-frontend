@@ -1,5 +1,5 @@
 export const DEPOSIT_QRS_QUERY_KEY = 'deposit-qrs'
-export const DEPOSIT_QR_MAX_SIZE_BYTES = 2 * 1024 * 1024
+export const DEPOSIT_QR_MAX_SIZE_BYTES = 10 * 1024 * 1024
 export const DEPOSIT_QR_ACCEPT = 'image/png,image/jpeg,image/webp'
 export const DEPOSIT_QR_MIME_TYPES = new Set([
   'image/png',
@@ -41,9 +41,9 @@ export const DEPOSIT_QRS_COPY = {
   fileLabel: 'Imagen del QR',
   chooseFile: 'Elegir imagen',
   changeFile: 'Cambiar imagen',
-  fileHint: 'PNG, JPG o WEBP de hasta 2 MB.',
+  fileHint: 'PNG, JPG o WEBP de hasta 10 MB.',
   fileRequired: 'Elegí la imagen del QR.',
-  invalidFile: 'Subí una imagen PNG, JPG o WEBP de hasta 2 MB.',
+  invalidFile: 'Subí una imagen PNG, JPG o WEBP de hasta 10 MB.',
   selectedFile: 'Imagen seleccionada',
   upload: 'Guardar QR',
   uploading: 'Guardando QR…',
