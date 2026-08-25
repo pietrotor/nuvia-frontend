@@ -83,10 +83,7 @@ export const BranchDepositQrsSection = ({
           </p>
 
           <div className="flex items-center justify-between gap-3 border-y border-border py-3">
-            <label
-              htmlFor={ARCHIVED_SWITCH_ID}
-              className="text-sm font-medium"
-            >
+            <label htmlFor={ARCHIVED_SWITCH_ID} className="text-sm font-medium">
               {DEPOSIT_QRS_COPY.showArchived}
             </label>
             <Switch
@@ -142,14 +139,14 @@ export const BranchDepositQrsSection = ({
               }
               action={
                 !showArchived ? (
-                <Button
-                  variant="outline"
-                  className="min-h-11"
-                  onClick={() => setIsUploadOpen(true)}
-                >
-                  <Plus className="mr-2 size-4" aria-hidden="true" />
-                  {DEPOSIT_QRS_COPY.add}
-                </Button>
+                  <Button
+                    variant="outline"
+                    className="min-h-11"
+                    onClick={() => setIsUploadOpen(true)}
+                  >
+                    <Plus className="mr-2 size-4" aria-hidden="true" />
+                    {DEPOSIT_QRS_COPY.add}
+                  </Button>
                 ) : undefined
               }
             />
@@ -198,24 +195,25 @@ export const BranchDepositQrsSection = ({
         />
       ) : null}
 
-      {qrToArchive ? (
-        <ConfirmDialog
-          isOpen
-          question={DEPOSIT_QRS_COPY.archiveQuestion(qrToArchive.label)}
-          confirmLabel={DEPOSIT_QRS_COPY.archiveConfirm}
-          variant="destructive"
-          isPending={isQrPending(qrToArchive)}
-          onConfirm={() =>
-            updateQr(
-              qrToArchive,
-              { isActive: false },
-              DEPOSIT_QRS_COPY.archived,
-              () => setQrToArchive(null)
-            )
-          }
-          onClose={() => setQrToArchive(null)}
-        />
-      ) : null}
+      <ConfirmDialog
+        isOpen={Boolean(qrToArchive)}
+        question={
+          qrToArchive ? DEPOSIT_QRS_COPY.archiveQuestion(qrToArchive.label) : ''
+        }
+        confirmLabel={DEPOSIT_QRS_COPY.archiveConfirm}
+        variant="destructive"
+        isPending={Boolean(qrToArchive && isQrPending(qrToArchive))}
+        onConfirm={() => {
+          if (!qrToArchive) return
+          updateQr(
+            qrToArchive,
+            { isActive: false },
+            DEPOSIT_QRS_COPY.archived,
+            () => setQrToArchive(null)
+          )
+        }}
+        onClose={() => setQrToArchive(null)}
+      />
     </>
   )
 }

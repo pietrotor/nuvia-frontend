@@ -29,11 +29,7 @@ export const DepositQrRow = ({
     <li className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:grid sm:grid-cols-[5rem_minmax(0,1fr)] sm:items-center sm:gap-x-4">
       <div className="flex aspect-square size-20 items-center justify-center overflow-hidden rounded-lg bg-muted/40">
         {image.src ? (
-          <img
-            src={image.src}
-            alt=""
-            className="size-full object-contain"
-          />
+          <img src={image.src} alt="" className="size-full object-contain" />
         ) : image.isLoading ? (
           <Skeleton className="size-full rounded-lg" />
         ) : (

@@ -12,10 +12,7 @@ import { DrawerLayerId, StackedDrawer } from '@/components'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
-import {
-  DEPOSIT_QR_ACCEPT,
-  DEPOSIT_QRS_COPY
-} from '../../constants'
+import { DEPOSIT_QR_ACCEPT, DEPOSIT_QRS_COPY } from '../../constants'
 import { useDepositQrUploadForm } from './hooks/useDepositQrUploadForm'
 import type { IDepositQrUploadDrawerProps } from './types'
 
@@ -30,18 +27,11 @@ export const DepositQrUploadDrawer = ({
 }: IDepositQrUploadDrawerProps) => {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const overlay = useAnimatedOverlay({ onClose })
-  const {
-    form,
-    file,
-    fileError,
-    previewUrl,
-    selectFile,
-    submit,
-    isPending
-  } = useDepositQrUploadForm({
-    branchId,
-    onSaved: overlay.close
-  })
+  const { form, file, fileError, previewUrl, selectFile, submit, isPending } =
+    useDepositQrUploadForm({
+      branchId,
+      onSaved: overlay.close
+    })
 
   return (
     <StackedDrawer
@@ -97,14 +87,15 @@ export const DepositQrUploadDrawer = ({
               }
             })}
           />
+          <p className="text-sm text-muted-foreground">
+            {DEPOSIT_QRS_COPY.accountHint}
+          </p>
           <ErrorField error={form.formState.errors.label?.message} />
         </div>
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={FILE_INPUT_ID}>
-              {DEPOSIT_QRS_COPY.fileLabel}
-            </Label>
+            <Label htmlFor={FILE_INPUT_ID}>{DEPOSIT_QRS_COPY.fileLabel}</Label>
             <p className="text-sm text-muted-foreground">
               {DEPOSIT_QRS_COPY.fileHint}
             </p>
@@ -159,9 +150,7 @@ export const DepositQrUploadDrawer = ({
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="mr-2 size-4" aria-hidden="true" />
-            {file
-              ? DEPOSIT_QRS_COPY.changeFile
-              : DEPOSIT_QRS_COPY.chooseFile}
+            {file ? DEPOSIT_QRS_COPY.changeFile : DEPOSIT_QRS_COPY.chooseFile}
           </Button>
           <div id={FILE_ERROR_ID}>
             <ErrorField error={fileError} />
