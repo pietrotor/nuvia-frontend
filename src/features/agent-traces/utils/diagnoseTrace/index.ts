@@ -37,6 +37,19 @@ export const diagnoseTrace = (
     }
   }
 
+  if (trace.outcome === 'handoff_incomplete') {
+    const guard = story.guards.find(
+      guard => guard.guard === 'incomplete_answer'
+    )
+    return {
+      tone: 'error',
+      culprit: 'system',
+      title: VERDICT_COPY.handoffIncomplete.title,
+      detail: VERDICT_COPY.handoffIncomplete.detail,
+      evidence: guard?.detected ?? []
+    }
+  }
+
   if (trace.outcome === 'handoff_claims') {
     return {
       tone: 'error',

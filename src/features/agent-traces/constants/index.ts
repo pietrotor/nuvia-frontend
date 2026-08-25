@@ -88,6 +88,7 @@ export const TRACE_STORY_COPY = {
   offerableTimes: 'Horarios que las herramientas dejaron ofrecer',
   detectedTimes: 'Horarios que el bot mencionó sin respaldo',
   detectedClaims: 'Afirmaciones sin respaldo en los datos',
+  detectedIncomplete: 'Motivo por el que la respuesta quedó incompleta',
   llmAskedTools: (names: string[]) => `Pidió ejecutar ${names.join(', ')}`,
   llmWroteText: 'Escribió la respuesta final',
   llmSaidNothing: 'No devolvió ni texto ni herramientas',
@@ -136,6 +137,11 @@ export const VERDICT_COPY = {
     detail:
       'Dijo cosas que los datos consultados no sostienen, insistió después del reintento y por eso no se le contestó a la clienta.'
   },
+  handoffIncomplete: {
+    title: 'La respuesta se cortó y se derivó a una persona',
+    detail:
+      'El modelo agotó el presupuesto de tokens antes de terminar el texto, así que no se envió nada a medias. Revisá LLM_MAX_TOKENS: en modelos que razonan, el pensamiento consume ese mismo presupuesto.'
+  },
   maxRounds: {
     title: 'Se quedó sin rondas antes de escribir la respuesta',
     detail:
@@ -168,11 +174,13 @@ export const OUTCOME_LABELS: Record<TAgentTraceOutcome, string> = {
   max_rounds: 'Sin respuesta (máx. rondas)',
   handoff_claims: 'Handoff (afirmaciones)',
   handoff_schedule: 'Handoff (horarios)',
+  handoff_incomplete: 'Handoff (respuesta cortada)',
   failed: 'Falló',
   skipped_paused: 'Omitido (pausado)',
   skipped_quota: 'Omitido (cuota)',
   skipped_superseded: 'Omitido (superado)',
-  skipped_non_text: 'Omitido (no texto)'
+  skipped_non_text: 'Omitido (no texto)',
+  short_circuit_greeting: 'Saludo respondido sin modelo'
 }
 
 export const SKIPPED_REASONS: Partial<Record<TAgentTraceOutcome, string>> = {
@@ -205,5 +213,6 @@ export const PHASE_LABELS: Record<TAgentTracePhase, string> = {
 
 export const GUARD_LABELS = {
   claims: 'Guarda de afirmaciones',
-  offered_times: 'Guarda de horarios'
+  offered_times: 'Guarda de horarios',
+  incomplete_answer: 'Guarda de respuesta cortada'
 } as const

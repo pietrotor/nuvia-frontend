@@ -3,11 +3,13 @@ export type TAgentTraceOutcome =
   | 'max_rounds'
   | 'handoff_claims'
   | 'handoff_schedule'
+  | 'handoff_incomplete'
   | 'failed'
   | 'skipped_paused'
   | 'skipped_quota'
   | 'skipped_superseded'
   | 'skipped_non_text'
+  | 'short_circuit_greeting'
 
 export type TTracedToolStatus = 'success' | 'warning' | 'error'
 
@@ -119,7 +121,7 @@ export interface IToolCallStep {
 
 export interface IGuardStep {
   type: 'guard'
-  guard: 'claims' | 'offered_times'
+  guard: 'claims' | 'offered_times' | 'incomplete_answer'
   detected: string[]
   action: 'retry' | 'handoff'
 }

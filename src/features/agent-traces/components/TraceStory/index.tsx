@@ -11,6 +11,12 @@ import { MessageQuote } from './components/MessageQuote'
 import { StoryBlock } from './components/StoryBlock'
 import type { ITraceStoryProps } from './types'
 
+const GUARD_EVIDENCE_TITLES: Record<keyof typeof GUARD_LABELS, string> = {
+  offered_times: TRACE_STORY_COPY.detectedTimes,
+  claims: TRACE_STORY_COPY.detectedClaims,
+  incomplete_answer: TRACE_STORY_COPY.detectedIncomplete
+}
+
 /**
  * The turn told as three beats — qué le escribieron, qué datos buscó, qué contestó — so the
  * evidence (horarios que las tools habilitaron vs. lo que el bot dijo) queda enfrentada sin
@@ -72,11 +78,7 @@ export const TraceStory = ({ trace, story }: ITraceStoryProps) => (
       {story.guards.map((guard, index) => (
         <EvidenceChips
           key={`${guard.guard}-${index}`}
-          title={
-            guard.guard === 'offered_times'
-              ? TRACE_STORY_COPY.detectedTimes
-              : TRACE_STORY_COPY.detectedClaims
-          }
+          title={GUARD_EVIDENCE_TITLES[guard.guard]}
           hint={`${GUARD_LABELS[guard.guard]} · ${
             guard.action === 'handoff'
               ? TRACE_STORY_COPY.guardHandoff
