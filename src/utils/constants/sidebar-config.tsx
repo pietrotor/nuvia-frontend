@@ -16,7 +16,11 @@ import type { ISidebarConfig } from '@/hooks/useSidebarConfig'
 
 import { AppRoutesEnum } from './routes'
 
-export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
+export const getPanelSidebarConfig = (labels: {
+  clients: string
+  professionals: string
+  services: string
+}): ISidebarConfig => ({
   groups: [
     {
       title: 'Agenda',
@@ -31,7 +35,7 @@ export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
         },
         {
           id: AppRoutesEnum.CLIENTS,
-          title: 'Clientas',
+          title: labels.clients,
           icon: <Users />,
           isActive: false,
           onClick: () => routerManager.to({ name: AppRoutesEnum.CLIENTS })
@@ -44,14 +48,14 @@ export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
       routes: [
         {
           id: AppRoutesEnum.SERVICES,
-          title: 'Servicios',
+          title: labels.services,
           icon: <Layers />,
           isActive: false,
           onClick: () => routerManager.to({ name: AppRoutesEnum.SERVICES })
         },
         {
           id: AppRoutesEnum.PROFESSIONALS,
-          title: 'Profesionales',
+          title: labels.professionals,
           icon: <UsersRound />,
           isActive: false,
           onClick: () => routerManager.to({ name: AppRoutesEnum.PROFESSIONALS })
@@ -97,4 +101,4 @@ export const PANEL_SIDEBAR_CONFIG: ISidebarConfig = {
       ]
     }
   ]
-}
+})

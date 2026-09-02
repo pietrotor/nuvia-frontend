@@ -5,6 +5,7 @@ import { ResourceListPage } from '@/components/ResourceListPage'
 import { useProfessionals } from '@/features/professionals'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useResourceTable } from '@/hooks/useResourceTable'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 import { getApiError } from '@/utils/getApiError'
 
 import { ServiceFormDrawer } from '../../components/ServiceFormDrawer'
@@ -14,6 +15,7 @@ import { useServices, useUpdateService } from '../../services'
 import type { IService } from '../../types'
 
 export const ServicesPage = () => {
+  const { servicesNav } = useTradeVocabulary()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const servicesQuery = useServices()
   const professionalsQuery = useProfessionals()
@@ -73,7 +75,7 @@ export const ServicesPage = () => {
 
   return (
     <ResourceListPage
-      title={SERVICES_COPY.title}
+      title={servicesNav}
       description={SERVICES_COPY.description}
       addLabel={SERVICES_COPY.add}
       onAdd={openCreate}

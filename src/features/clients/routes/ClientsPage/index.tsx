@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react'
 import { ResourceListPage } from '@/components/ResourceListPage'
 import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { usePagination } from '@/hooks/usePagination'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 
 import { ClientFormDrawer } from '../../components/ClientFormDrawer'
 import { CLIENTS_COPY } from '../../constants'
@@ -11,6 +12,7 @@ import { useClients } from '../../services'
 import type { IClient } from '../../types'
 
 export const ClientsPage = () => {
+  const { clientsNav } = useTradeVocabulary()
   const { countryCode } = useBusinessCountry()
   const { values, filters } = usePagination()
   const clientsQuery = useClients({
@@ -55,7 +57,7 @@ export const ClientsPage = () => {
 
   return (
     <ResourceListPage
-      title={CLIENTS_COPY.title}
+      title={clientsNav}
       description={CLIENTS_COPY.description}
       addLabel={CLIENTS_COPY.add}
       onAdd={openCreate}

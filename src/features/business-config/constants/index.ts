@@ -55,7 +55,8 @@ export const BUSINESS_CATEGORY_LABELS: Record<BusinessCategoryEnum, string> = {
   [BusinessCategoryEnum.DEFAULT]: 'General',
   [BusinessCategoryEnum.ESTHETICS]: 'Estética',
   [BusinessCategoryEnum.SPA]: 'Spa',
-  [BusinessCategoryEnum.BEAUTY]: 'Belleza'
+  [BusinessCategoryEnum.BEAUTY]: 'Belleza',
+  [BusinessCategoryEnum.MEDICAL]: 'Clínica y consultorio'
 }
 
 export const CURRENCY_OPTIONS = [

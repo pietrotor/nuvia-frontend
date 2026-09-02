@@ -8,6 +8,8 @@ import {
   Progress
 } from 'design-system-eduno'
 
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
+
 import { STATUS_LABELS, SUBSCRIPTION_COPY, USAGE_LABELS } from '../../constants'
 import type { IMySubscription, IUsageMeter } from '../../types'
 
@@ -27,8 +29,14 @@ const meterPercent = (meter: IUsageMeter) => {
   return Math.min(100, Math.round((meter.used / meter.limit) * 100))
 }
 
-const MeterRow = ({ meter }: { meter: IUsageMeter }) => {
-  const label = USAGE_LABELS[meter.key] ?? meter.key
+const MeterRow = ({
+  meter,
+  labels
+}: {
+  meter: IUsageMeter
+  labels: Record<string, string>
+}) => {
+  const label = labels[meter.key] ?? USAGE_LABELS[meter.key] ?? meter.key
   const limited = meter.limit !== null
   const percent = meterPercent(meter)
 
@@ -50,6 +58,12 @@ const MeterRow = ({ meter }: { meter: IUsageMeter }) => {
 export const SubscriptionPlanCard = ({
   subscription
 }: ISubscriptionPlanCardProps) => {
+  const vocabulary = useTradeVocabulary()
+  const usageLabels = {
+    ...USAGE_LABELS,
+    professionals: vocabulary.professionalsNav,
+    services: vocabulary.servicesNav
+  }
   const priceLabel = `${subscription.price.symbol} ${subscription.price.amount.replace(/\.00$/, '')}`
 
   return (
@@ -86,12 +100,12 @@ export const SubscriptionPlanCard = ({
 
         <div className="flex flex-col gap-4">
           {subscription.quotas.map(meter => (
-            <MeterRow key={meter.key} meter={meter} />
+            <MeterRow key={meter.key} meter={meter} labels={usageLabels} />
           ))}
           {subscription.caps
             .filter(meter => meter.limit !== null)
             .map(meter => (
-              <MeterRow key={meter.key} meter={meter} />
+              <MeterRow key={meter.key} meter={meter} labels={usageLabels} />
             ))}
         </div>
       </CardContent>

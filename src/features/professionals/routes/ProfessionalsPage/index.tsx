@@ -15,6 +15,7 @@ import { DEFAULT_WEEKLY_HOURS } from '@/components/WeeklyHoursField/defaults'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
 import { useNotifications } from '@/hooks/useNotifications'
 import { usePagination } from '@/hooks/usePagination'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 import { getApiError } from '@/utils/getApiError'
 import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 
@@ -30,6 +31,7 @@ import { SEARCHABLE_FROM } from './constants'
 import type { IProfessionalDrawerTarget } from './types'
 
 export const ProfessionalsPage = () => {
+  const { professionalsNav } = useTradeVocabulary()
   const queryClient = useQueryClient()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const {
@@ -232,7 +234,7 @@ export const ProfessionalsPage = () => {
 
   return (
     <ResourceListShell
-      title={PROFESSIONALS_COPY.title}
+      title={professionalsNav}
       description={description}
       addLabel={PROFESSIONALS_COPY.add}
       onAdd={openCreate}

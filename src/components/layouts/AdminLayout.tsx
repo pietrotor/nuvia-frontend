@@ -2,12 +2,13 @@ import { motion } from 'framer-motion'
 import { useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from 'design-system-eduno'
-import { PANEL_SIDEBAR_CONFIG } from '@/utils/constants/sidebar-config'
+import { getPanelSidebarConfig } from '@/utils/constants/sidebar-config'
 
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { PageErrorBoundary } from '@/components/PageErrorBoundary'
 import { useBreadcrumbs } from '@/hooks'
 import { useSidebarConfig } from '@/hooks/useSidebarConfig'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 
 import { useAuthStore } from '@/features/auth/store'
 import { SubscriptionAlert } from '@/features/subscription/components/SubscriptionAlert'
@@ -31,7 +32,14 @@ export const AdminLayout = () => {
       : SITE_NAME
   }, [lastItem])
 
-  const sidebarConfig = useSidebarConfig(PANEL_SIDEBAR_CONFIG)
+  const vocabulary = useTradeVocabulary()
+  const sidebarConfig = useSidebarConfig(
+    getPanelSidebarConfig({
+      clients: vocabulary.clientsNav,
+      professionals: vocabulary.professionalsNav,
+      services: vocabulary.servicesNav
+    })
+  )
 
   const avatar = {
     fallback: (user?.name?.slice(0, 2) || '').toUpperCase(),

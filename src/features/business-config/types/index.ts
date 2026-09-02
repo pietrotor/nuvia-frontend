@@ -13,12 +13,24 @@ export enum BusinessCategoryEnum {
   DEFAULT = 'default',
   ESTHETICS = 'esthetics',
   SPA = 'spa',
-  BEAUTY = 'beauty'
+  BEAUTY = 'beauty',
+  MEDICAL = 'medical'
 }
 
 export enum CurrencyCodeEnum {
   BOB = 'BOB',
   USD = 'USD'
+}
+
+export interface ICategoryLexicon {
+  client: string
+  clientPlural: string
+  professional: string
+  professionalPlural: string
+  service: string
+  servicePlural: string
+  session: string
+  sessionPlural: string
 }
 
 export interface ICurrency {
@@ -52,6 +64,7 @@ export interface IBusinessConfig {
   agentName: string
   tone: AgentToneEnum
   businessCategory: BusinessCategoryEnum
+  lexicon?: ICategoryLexicon
   currency: ICurrency
   countryCode: string
   logoUrl: string | null
