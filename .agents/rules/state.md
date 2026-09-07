@@ -40,12 +40,20 @@ Un store por concern, en `features/{feature}/store/use{Nombre}Store/index.ts`, c
 // BIEN
 const user = useAuthStore(state => state.user)
 // evitable cuando solo necesitás un campo
-const { user, isAuthenticated, setUser, clearUser } = useAuthStore()
+const { user, setUser, clearUser, hasRole } = useAuthStore()
 ```
 
 ## Sesión
 
 El token vive en cookie (`js-cookie`, nombre en `@/config`); el usuario se rehidrata pidiéndolo a la API en el guard de rutas. No guardes el token en `localStorage` ni el usuario completo en la cookie.
+
+**Si la sesión sirve o no lo decide `useSessionUser`, nunca el store.** El store es memoria: después de
+cada recarga está vacío aunque la cookie siga viva, así que un flag tipo `isAuthenticated` guardado ahí
+contesta que no para una sesión perfectamente válida. `useSessionUser` cambia el token por el usuario en
+`/auth/me` y devuelve un único veredicto (`anonymous` / `resolving` / `unreachable` / `authenticated`)
+que **todos** los guards obedecen: dos guards que leen la sesión por su cuenta terminan rebotando a la
+dueña entre el login y el panel. Y solo un 401/403 borra la cookie — un backend caído no es una sesión
+vencida.
 
 ## Filtros y paginación en la URL
 

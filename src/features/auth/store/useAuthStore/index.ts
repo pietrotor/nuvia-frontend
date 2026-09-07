@@ -1,9 +1,14 @@
 import { create } from 'zustand'
 import type { IUser, UserRoleEnum } from '../../types'
 
+/*
+ * Only who is logged in, never whether the session is good. The store is memory, so it is
+ * empty after every reload while the cookie is not, and a flag kept here would answer "no"
+ * for a session that is perfectly alive. That question belongs to `useSessionUser`, which
+ * can ask the API.
+ */
 interface IAuthStore {
   user: IUser | null
-  isAuthenticated: boolean
   setUser: (user: IUser | null) => void
   clearUser: () => void
   hasRole: (role: UserRoleEnum | UserRoleEnum[]) => boolean
@@ -11,19 +16,10 @@ interface IAuthStore {
 
 export const useAuthStore = create<IAuthStore>()((set, get) => ({
   user: null,
-  isAuthenticated: false,
 
-  setUser: user =>
-    set({
-      user,
-      isAuthenticated: !!user
-    }),
+  setUser: user => set({ user }),
 
-  clearUser: () =>
-    set({
-      user: null,
-      isAuthenticated: false
-    }),
+  clearUser: () => set({ user: null }),
 
   hasRole: role => {
     const { user } = get()

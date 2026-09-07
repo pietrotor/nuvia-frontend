@@ -47,6 +47,21 @@ export enum UserRoleEnum {
   SUPERADMIN = 'superadmin'
 }
 
+/**
+ * What a guard is allowed to conclude about the current session. `unreachable` is not
+ * `anonymous`: the API could not be asked, which says nothing about whether the token is good.
+ */
+export type TSessionVerdict =
+  'anonymous' | 'resolving' | 'unreachable' | 'authenticated'
+
+export interface ISessionSignals {
+  hasToken: boolean
+  hasUser: boolean
+  isResolving: boolean
+  isRejected: boolean
+  hasError: boolean
+}
+
 export interface IUser {
   id: string
   // null for superadmin: it belongs to the platform, not to a business

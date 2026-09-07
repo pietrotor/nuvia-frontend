@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { Button, Checkbox, Input, Typography } from 'design-system-eduno'
 import Cookies from 'js-cookie'
 import { useForm, useWatch } from 'react-hook-form'
@@ -11,6 +12,7 @@ import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 import { LoginAside } from '../../components/LoginAside'
 import { LOGIN_COPY, REMEMBERED_SESSION_DAYS } from '../../constants'
 import { useAuth } from '../../hooks'
+import { CURRENT_USER_QUERY_KEY } from '../../services'
 import { useAuthStore } from '../../store'
 import type { ILoginForm } from '../../types'
 
@@ -34,6 +36,7 @@ export const Login = () => {
   } = useAuth()
 
   const setUser = useAuthStore(state => state.setUser)
+  const queryClient = useQueryClient()
 
   const rememberMe = useWatch({ control, name: 'rememberMe' })
 
@@ -46,9 +49,21 @@ export const Login = () => {
           Cookies.set(COOKIE_NAME, token, {
             expires: data.rememberMe ? REMEMBERED_SESSION_DAYS : undefined
           })
+          /*
+           * The cache survives a logout — it is module scoped and leaving the panel is a
+           * client navigation, not a reload. Everything under it belongs to whoever was
+           * logged in before, so the new session starts on an empty one and answers
+           * `/auth/me` from the login response instead of asking again.
+           */
+          queryClient.removeQueries()
+          queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user)
           setUser(user)
+          // `replace`, and not a push, because the guard sends an authenticated session off
+          // this route anyway: pushing would leave a login in the history that the back
+          // button can only bounce straight out of.
           routerManager.to({
-            name: AppRoutesEnum.AGENDA
+            name: AppRoutesEnum.AGENDA,
+            replace: true
           })
         }
       }
