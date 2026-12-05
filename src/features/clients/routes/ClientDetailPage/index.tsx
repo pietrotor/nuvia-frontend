@@ -1,49 +1,40 @@
-import {
-  Alert,
-  Button,
-  Smartphone,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger
-} from 'design-system-eduno'
-import { DateTime } from 'luxon'
+import { Alert, Button, Pencil, Smartphone } from 'design-system-eduno'
 import { useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 
 import { DetailHeader } from '@/components/DetailHeader'
 import { InitialsAvatar } from '@/components/table-cells'
-import { AppointmentActivitySection } from '@/features/appointments/components/AppointmentActivitySection'
-import { AppointmentDetailDrawer } from '@/features/appointments/components/AppointmentDetailDrawer'
-import { APPOINTMENT_STATUS_META } from '@/features/appointments/constants'
+import { KeyFactsCardSkeleton } from '@/components/KeyFactsCard/Skeleton'
 import {
-  AppointmentStatusEnum,
-  type IAppointment
-} from '@/features/appointments/types'
+  AppointmentHistoryPanel,
+  UpcomingAppointmentsPanel
+} from '@/features/appointments/components'
+import { AppointmentDetailDrawer } from '@/features/appointments/components/AppointmentDetailDrawer'
+import type { IAppointment } from '@/features/appointments/types'
 import { describeAppointmentRelation } from '@/features/appointments/utils/describeAppointmentRelation'
+import { splitAppointmentHistory } from '@/features/appointments/utils/splitAppointmentHistory'
 import { summarizeAppointmentHistory } from '@/features/appointments/utils/summarizeAppointmentHistory'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 import { routerManager } from '@/routes'
-import { cn } from '@/utils/cn'
+import { capitalize } from '@/utils/capitalize'
 import { AppRoutesEnum } from '@/utils/constants/routes'
 import { whatsappLink } from '@/utils/contactLinks'
 
 import { ClientFormDrawer } from '../../components/ClientFormDrawer'
 import { CLIENTS_COPY } from '../../constants'
 import { useClient, useClientAppointments } from '../../services'
-import { ClientActivitySection } from './components/ClientActivitySection'
-import { ClientActivitySectionSkeleton } from './components/ClientActivitySection/Skeleton'
-import { ClientDataSection } from './components/ClientDataSection'
-import { ClientSummarySection } from './components/ClientSummarySection'
-import { ClientDetailSkeleton } from './Skeleton'
-import { isClientDetailTab } from './utils/isClientDetailTab'
+import { ClientKeyFacts } from './components/ClientKeyFacts'
+import { ClientProfileColumn } from './components/ClientProfileColumn'
+import { CLIENT_DETAIL_GRID } from './constants'
+import { ClientAppointmentsSkeleton, ClientDetailSkeleton } from './Skeleton'
 
 export const ClientDetailPage = () => {
   const { clientId } = useParams<{ clientId: string }>()
-  const [searchParams, setSearchParams] = useSearchParams()
   const timeZone = useBusinessTimezone()
+  const { lexicon } = useTradeVocabulary()
   const clientQuery = useClient({ id: clientId ?? null })
   const historyQuery = useClientAppointments({ id: clientId ?? null })
   const { branch } = useActiveBranch()
@@ -51,11 +42,12 @@ export const ClientDetailPage = () => {
   const servicesQuery = useServices()
   const [isEditing, setIsEditing] = useState(false)
   const [selected, setSelected] = useState<IAppointment | null>(null)
-  const requestedTab = searchParams.get('tab')
-  const activeTab = isClientDetailTab(requestedTab) ? requestedTab : 'summary'
 
   const client = clientQuery.data
-  const appointments = useMemo(() => historyQuery.data ?? [], [historyQuery.data])
+  const appointments = useMemo(
+    () => historyQuery.data ?? [],
+    [historyQuery.data]
+  )
   const counts = useMemo(
     () => summarizeAppointmentHistory(appointments),
     [appointments]
@@ -64,60 +56,89 @@ export const ClientDetailPage = () => {
     () => describeAppointmentRelation(appointments, timeZone),
     [appointments, timeZone]
   )
+  const { upcoming, past } = useMemo(
+    () => splitAppointmentHistory(appointments, timeZone),
+    [appointments, timeZone]
+  )
 
   const relationLine = () => {
     if (historyQuery.isLoading || historyQuery.error) return null
     if (!relation.firstAt) return CLIENTS_COPY.detail.noAppointments
 
-    const since = CLIENTS_COPY.detail.since(relation.firstAt.toFormat('LLLL yyyy'))
-    const last = relation.lastAttendedAt
-      ? CLIENTS_COPY.detail.lastVisit(
-          relation.lastAttendedAt.toRelative({ base: DateTime.now() }) ?? ''
-        )
-      : CLIENTS_COPY.detail.neverVisited
-
-    return `${since} · ${last}`
+    return CLIENTS_COPY.detail.since(
+      capitalize(lexicon.client),
+      relation.firstAt.toFormat('LLLL yyyy')
+    )
   }
 
-  const historyError = historyQuery.error ? (
-    <Alert variant="destructive">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>{CLIENTS_COPY.historyLoadError}</span>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void historyQuery.refetch()}
-        >
-          {CLIENTS_COPY.retry}
-        </Button>
-      </div>
-    </Alert>
-  ) : null
+  const renderAppointments = () => {
+    if (historyQuery.isLoading) return <ClientAppointmentsSkeleton />
+
+    if (historyQuery.error) {
+      return (
+        <Alert variant="destructive">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{CLIENTS_COPY.historyLoadError}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void historyQuery.refetch()}
+            >
+              {CLIENTS_COPY.retry}
+            </Button>
+          </div>
+        </Alert>
+      )
+    }
+
+    return (
+      <>
+        <UpcomingAppointmentsPanel
+          upcoming={upcoming}
+          perspective="client"
+          timeZone={timeZone}
+          emptyTitle={CLIENTS_COPY.detail.upcoming.emptyTitle}
+          emptyDescription={CLIENTS_COPY.detail.upcoming.emptyDescription}
+          emptyAction={
+            client?.phoneE164 ? (
+              <Button variant="outline" size="sm" asChild className="w-fit">
+                <a
+                  href={whatsappLink(client.phoneE164)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Smartphone className="size-4" />
+                  {CLIENTS_COPY.detail.whatsapp}
+                </a>
+              </Button>
+            ) : null
+          }
+          onSelect={setSelected}
+        />
+        <AppointmentHistoryPanel
+          past={past}
+          perspective="client"
+          timeZone={timeZone}
+          emptyTitle={CLIENTS_COPY.detail.history.emptyTitle}
+          emptyDescription={CLIENTS_COPY.detail.history.emptyDescription}
+          onSelect={setSelected}
+        />
+      </>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-0">
       <DetailHeader
-        backLabel={CLIENTS_COPY.backToList}
+        backLabel={CLIENTS_COPY.backToList(lexicon.clientPlural)}
         onBack={() => routerManager.to({ name: AppRoutesEnum.CLIENTS })}
         title={client?.name ?? CLIENTS_COPY.unnamedClient}
         avatar={
           client ? (
-            <InitialsAvatar name={client.name} className="size-12 text-sm" />
+            <InitialsAvatar name={client.name} size="lg" withHalo />
           ) : null
         }
         meta={client ? relationLine() : null}
-        badges={
-          counts.noShow > 0 ? (
-            <span
-              className={cn(
-                'rounded-md px-2 py-0.5 text-xs font-medium',
-                APPOINTMENT_STATUS_META[AppointmentStatusEnum.NO_SHOW].badge
-              )}
-            >
-              {CLIENTS_COPY.detail.noShowWarning(counts.noShow)}
-            </span>
-          ) : null
-        }
         actions={
           client ? (
             <>
@@ -134,7 +155,8 @@ export const ClientDetailPage = () => {
                 </Button>
               ) : null}
               <Button variant="outline" onClick={() => setIsEditing(true)}>
-                {CLIENTS_COPY.edit}
+                <Pencil className="size-4" />
+                {CLIENTS_COPY.detail.editData}
               </Button>
             </>
           ) : null
@@ -160,84 +182,29 @@ export const ClientDetailPage = () => {
           <ClientDetailSkeleton />
         </div>
       ) : (
-        <Tabs
-          value={activeTab}
-          onValueChange={value => {
-            if (!isClientDetailTab(value)) return
-
-            const next = new URLSearchParams(searchParams)
-            if (value === 'summary') next.delete('tab')
-            else next.set('tab', value)
-            setSearchParams(next, { replace: true })
-          }}
-          className="flex flex-col gap-6"
-        >
-          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-            <TabsList>
-              <TabsTrigger value="summary">
-                {CLIENTS_COPY.tabs.summary}
-              </TabsTrigger>
-              <TabsTrigger value="appointments">
-                {CLIENTS_COPY.tabs.appointments}
-                {counts.total > 0 ? (
-                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    {counts.total}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-              <TabsTrigger value="data">{CLIENTS_COPY.tabs.data}</TabsTrigger>
-              <TabsTrigger value="activity">
-                {CLIENTS_COPY.tabs.activity}
-              </TabsTrigger>
-            </TabsList>
-          </div>
-
-          <TabsContent value="summary">
-            {historyError ?? (
-              <ClientSummarySection
+        <div className={CLIENT_DETAIL_GRID.page}>
+          {historyQuery.isLoading ? (
+            <KeyFactsCardSkeleton />
+          ) : historyQuery.error ? null : (
+            <ClientKeyFacts
+              appointments={appointments}
+              counts={counts}
+              favoriteService={relation.favoriteService}
+              timeZone={timeZone}
+            />
+          )}
+          <div className={CLIENT_DETAIL_GRID.columns}>
+            <div className={CLIENT_DETAIL_GRID.column}>
+              {renderAppointments()}
+            </div>
+            <div className={CLIENT_DETAIL_GRID.column}>
+              <ClientProfileColumn
                 client={client}
-                appointments={appointments}
-                counts={counts}
-                relation={relation}
-                timeZone={timeZone}
-                isLoading={historyQuery.isLoading}
-                onSelectAppointment={setSelected}
+                onEdit={() => setIsEditing(true)}
               />
-            )}
-          </TabsContent>
-
-          <TabsContent value="appointments">
-            {historyError ?? (
-              <AppointmentActivitySection
-                appointments={appointments}
-                timeZone={timeZone}
-                perspective="client"
-                isLoading={historyQuery.isLoading}
-                emptyTitle={CLIENTS_COPY.historyEmptyTitle}
-                emptyDescription={CLIENTS_COPY.historyEmptyDescription}
-                onSelect={setSelected}
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="data">
-            <ClientDataSection client={client} onEdit={() => setIsEditing(true)} />
-          </TabsContent>
-
-          <TabsContent value="activity">
-            {historyError ??
-              (historyQuery.isLoading ? (
-                <div aria-busy="true">
-                  <ClientActivitySectionSkeleton />
-                </div>
-              ) : (
-                <ClientActivitySection
-                  appointments={appointments}
-                  timeZone={timeZone}
-                />
-              ))}
-          </TabsContent>
-        </Tabs>
+            </div>
+          </div>
+        </div>
       )}
 
       <AppointmentDetailDrawer

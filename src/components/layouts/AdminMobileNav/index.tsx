@@ -23,7 +23,11 @@ const DESKTOP_QUERY = '(min-width: 1024px)'
  * room to spend a tap on opening a group, so every destination is on screen at once, and
  * the collapse rail — which has nothing to collapse into here — is gone with it.
  */
-export const AdminMobileNav = ({ groups, avatar }: IAdminMobileNavProps) => {
+export const AdminMobileNav = ({
+  groups,
+  actions,
+  avatar
+}: IAdminMobileNavProps) => {
   const { isOpen, onOpen, onClose } = useDisclosure()
 
   // The trigger lives below `lg`, so a viewport that grows past it would strand an open
@@ -42,7 +46,7 @@ export const AdminMobileNav = ({ groups, avatar }: IAdminMobileNavProps) => {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-2 lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-canvas px-2 lg:hidden">
         <Button
           type="button"
           variant="ghost"
@@ -143,6 +147,31 @@ export const AdminMobileNav = ({ groups, avatar }: IAdminMobileNavProps) => {
               </div>
             ))}
           </nav>
+
+          <ul className="flex shrink-0 flex-col gap-0.5 border-t border-border px-3 py-2">
+            {actions.map(action => (
+              <li key={action.title}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose()
+                    action.onClick()
+                  }}
+                  className={cn(
+                    'flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    action.variant === 'danger'
+                      ? 'text-muted-foreground hover:bg-destructive/10 hover:text-destructive active:bg-destructive/10'
+                      : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground active:bg-muted/60'
+                  )}
+                >
+                  <span className="inline-flex shrink-0 items-center justify-center [&>svg]:size-5">
+                    {action.icon}
+                  </span>
+                  <span className="truncate">{action.title}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
 
           <div className="flex shrink-0 items-center gap-3 border-t border-border px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <Avatar className="size-9 shrink-0">

@@ -43,7 +43,12 @@ export const useServiceColumns = ({
         header: SERVICES_COPY.columns.name,
         meta: { pinned: 'left' },
         minSize: 220,
-        cell: ({ row }) => <IdentityCell primary={row.original.name} />
+        cell: ({ row }) => (
+          <IdentityCell
+            primary={row.original.name}
+            onOpen={() => onEdit(row.original)}
+          />
+        )
       },
       {
         /** Out of the name's subtitle: duration is the attribute clients compare. */

@@ -94,6 +94,7 @@ export const ServicesPage = () => {
       sortableColumnIds={sortableColumnIds}
       isLoading={servicesQuery.isLoading}
       isFetching={servicesQuery.isFetching}
+      onRowClick={openEdit}
     >
       {drawerService !== undefined ? (
         <ServiceFormDrawer

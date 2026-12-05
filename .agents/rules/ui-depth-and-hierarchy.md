@@ -68,10 +68,28 @@ solo, `text-base` y `text-sm` uno al lado del otro se leen igual de importantes.
 - **Nada de redundancia:** si la semana ya muestra los días, la bajada no dice "atiende 6 días".
   Un dato repetido ocupa el lugar de uno que falta.
 
+## Canvas, superficies y highlight
+
+La página y las tarjetas **no** son el mismo blanco. El tema lo separa en dos tokens:
+
+| Token | Clase | Qué pinta |
+|---|---|---|
+| `--canvas` | `bg-canvas` | El fondo de la página (`AdminLayout`, header mobile). |
+| `--background` / `--card` | `bg-background` / `bg-card` | Inputs, dialogs, sheets, DataTable, Sidebar y tarjetas. |
+
+Así las superficies se levantan solas sobre el canvas. No tiñas `--background` para
+"dar color al panel": teñís inputs y dialogs. El canvas se setea en `ThemeProvider`
+(`canvasColor`); los neutros (`muted`, `border`, …) se tiñen con `neutralColor` (solo el
+tono, saturación baja).
+
+`--highlight` / `bg-highlight` es un relleno suave para énfasis **sin** estado (notas
+internas, cumpleaños). Nunca un botón, nunca un status — eso es `primary` o la escala
+semántica. Usalo diluido (`bg-highlight/15`).
+
 ## Color: gris no es lo mismo que plano
 
-Los neutros del panel son gris **puro** (`0%` de saturación), así que una pantalla 100% neutra
-se siente fría, no calma. "Calma" no es "sin vida". El color entra por dos puertas, y solo dos:
+Los neutros del panel se tiñen levemente hacia la marca (`neutralColor` del tema), así que
+una pantalla no se siente fría. El color **saturado** entra por tres puertas, y solo tres:
 
 1. **Estado, con la escala semántica.** `success` / `warning` / `info` / `destructive` cuando
    algo *significa* un estado (presencia hoy, un plantón, un error). Color **más** texto, nunca
@@ -80,6 +98,7 @@ se siente fría, no calma. "Calma" no es "sin vida". El color entra por dos puer
    color suave y fijo (`getAvatarTint`, paleta de seis) en el fallback de su avatar y en el
    halo que lo ilumina. Es identidad, no estado: dice *quién*, no *qué pasa*. No pasa a los
    controles ni al texto.
+3. **Highlight**, el relleno suave de arriba — énfasis sin estado.
 
 **El color entra como luz, no como bloque.** Un rectángulo pintado arriba de cada tarjeta
 convierte una grilla de seis personas en seis banners, y encima termina en un canto duro que

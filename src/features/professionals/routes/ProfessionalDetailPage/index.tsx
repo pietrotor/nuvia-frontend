@@ -2,6 +2,9 @@ import {
   Alert,
   Button,
   ClipboardList,
+  LayoutDashboard,
+  Pencil,
+  Settings,
   Tabs,
   TabsContent,
   TabsList,
@@ -13,28 +16,40 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 
 import { BranchTag } from '@/components/BranchTag'
 import { DetailHeader } from '@/components/DetailHeader'
+import { KeyFactsCardSkeleton } from '@/components/KeyFactsCard/Skeleton'
 import { StatusBadge } from '@/components/StatusBadge'
-import { AppointmentActivitySection } from '@/features/appointments/components/AppointmentActivitySection'
+import {
+  AppointmentHistoryPanel,
+  UpcomingAppointmentsPanel
+} from '@/features/appointments/components'
 import { AppointmentDetailDrawer } from '@/features/appointments/components/AppointmentDetailDrawer'
 import type { IAppointment } from '@/features/appointments/types'
 import { countOccupiedOnDay } from '@/features/appointments/utils/countOccupiedOnDay'
+import { splitAppointmentHistory } from '@/features/appointments/utils/splitAppointmentHistory'
 import { summarizeAppointmentHistory } from '@/features/appointments/utils/summarizeAppointmentHistory'
 import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
 import { routerManager } from '@/routes'
+import { cn } from '@/utils/cn'
 import { AppRoutesEnum } from '@/utils/constants/routes'
 import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 
 import { ProfessionalAvatar } from '../../components/ProfessionalAvatar'
+import { getAvatarTint } from '../../components/ProfessionalAvatar/utils/getAvatarTint'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
+import { ProfessionalNotificationsSection } from '../../components/ProfessionalNotificationsSection'
+import { ProfessionalServiceWindowsSection } from '../../components/ProfessionalServiceWindowsSection'
 import { PROFESSIONALS_COPY } from '../../constants'
 import { useProfessional, useProfessionalAppointments } from '../../services'
-import { ProfessionalNotificationsSection } from '../../components/ProfessionalNotificationsSection'
-import { ProfessionalScheduleSection } from './components/ProfessionalScheduleSection'
-import { ProfessionalServicesSection } from './components/ProfessionalServicesSection'
-import { ProfessionalSummarySection } from './components/ProfessionalSummarySection'
-import { ProfessionalDetailSkeleton } from './Skeleton'
+import { ProfessionalKeyFacts } from './components/ProfessionalKeyFacts'
+import { ProfessionalSideColumn } from './components/ProfessionalSideColumn'
+import { PROFESSIONAL_DETAIL_GRID } from './constants'
+import {
+  ProfessionalAppointmentsSkeleton,
+  ProfessionalDetailSkeleton
+} from './Skeleton'
+import type { TProfessionalDetailTab } from './types'
 import { agendaLinkForProfessional } from './utils/agendaLinkForProfessional'
 import { isProfessionalDetailTab } from './utils/isProfessionalDetailTab'
 
@@ -56,6 +71,13 @@ export const ProfessionalDetailPage = () => {
     ? requestedTab
     : 'summary'
 
+  const changeTab = (value: TProfessionalDetailTab) => {
+    const next = new URLSearchParams(searchParams)
+    if (value === 'summary') next.delete('tab')
+    else next.set('tab', value)
+    setSearchParams(next, { replace: true })
+  }
+
   const branchProfessional = useMemo(
     () =>
       team.professionals.find(candidate => candidate.id === professionalId) ??
@@ -67,7 +89,9 @@ export const ProfessionalDetailPage = () => {
     () =>
       (servicesQuery.data ?? []).filter(
         service =>
-          professionalId && service.professionalIds.includes(professionalId)
+          service.isActive &&
+          professionalId &&
+          service.professionalIds.includes(professionalId)
       ),
     [professionalId, servicesQuery.data]
   )
@@ -80,49 +104,71 @@ export const ProfessionalDetailPage = () => {
     () => summarizeAppointmentHistory(appointments),
     [appointments]
   )
+  const { upcoming, past } = useMemo(
+    () => splitAppointmentHistory(appointments, timeZone),
+    [appointments, timeZone]
+  )
 
   const professional = professionalQuery.data
   const weeklyHours = branchProfessional?.weeklyHours ?? null
+  const today = toBusinessWeekday(timeZone)
 
   // Somebody off the book has no "today": the shift would read as a promise the agenda is
   // not going to keep.
   const todayShift =
-    professional?.isActive && weeklyHours
-      ? weeklyHours[toBusinessWeekday(timeZone)]
-      : null
-  const headerMeta = () => {
-    if (!professional || !branchProfessional) return null
-    if (!todayShift) return PROFESSIONALS_COPY.detail.todayClosedMeta
+    professional?.isActive && weeklyHours ? weeklyHours[today] : null
+  const todayLoad =
+    historyQuery.isLoading || historyQuery.error
+      ? null
+      : countOccupiedOnDay(
+          appointments,
+          timeZone,
+          DateTime.now().setZone(timeZone)
+        )
 
-    const load =
-      historyQuery.isLoading || historyQuery.error
-        ? null
-        : countOccupiedOnDay(
-            appointments,
-            timeZone,
-            DateTime.now().setZone(timeZone)
-          )
+  const canEdit = Boolean(branchProfessional && branch)
 
-    return PROFESSIONALS_COPY.detail.todayMeta(
-      PROFESSIONALS_COPY.today.shift(todayShift.start, todayShift.end),
-      load
+  const renderAppointments = () => {
+    if (historyQuery.isLoading) return <ProfessionalAppointmentsSkeleton />
+
+    if (historyQuery.error) {
+      return (
+        <Alert variant="destructive">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{PROFESSIONALS_COPY.historyLoadError}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void historyQuery.refetch()}
+            >
+              {PROFESSIONALS_COPY.retry}
+            </Button>
+          </div>
+        </Alert>
+      )
+    }
+
+    return (
+      <>
+        <UpcomingAppointmentsPanel
+          upcoming={upcoming}
+          perspective="professional"
+          timeZone={timeZone}
+          emptyTitle={PROFESSIONALS_COPY.detail.noUpcomingTitle}
+          emptyDescription={PROFESSIONALS_COPY.detail.noUpcomingDescription}
+          onSelect={setSelected}
+        />
+        <AppointmentHistoryPanel
+          past={past}
+          perspective="professional"
+          timeZone={timeZone}
+          emptyTitle={PROFESSIONALS_COPY.historyEmptyTitle}
+          emptyDescription={PROFESSIONALS_COPY.historyEmptyDescription}
+          onSelect={setSelected}
+        />
+      </>
     )
   }
-
-  const historyError = historyQuery.error ? (
-    <Alert variant="destructive">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span>{PROFESSIONALS_COPY.historyLoadError}</span>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => void historyQuery.refetch()}
-        >
-          {PROFESSIONALS_COPY.retry}
-        </Button>
-      </div>
-    </Alert>
-  ) : null
 
   return (
     <div className="flex flex-col gap-6 p-4 md:p-0">
@@ -132,29 +178,37 @@ export const ProfessionalDetailPage = () => {
         title={professional?.name ?? PROFESSIONALS_COPY.detailTitle}
         avatar={
           professional ? (
-            <ProfessionalAvatar
-              name={professional.name}
-              avatarUrl={professional.avatarUrl}
-              className="size-12 shrink-0"
-              fallbackClassName="text-sm"
-            />
+            <span className="relative inline-flex shrink-0">
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-xl',
+                  getAvatarTint(professional.name, !professional.isActive)
+                    .fallbackBg
+                )}
+              />
+              <ProfessionalAvatar
+                name={professional.name}
+                avatarUrl={professional.avatarUrl}
+                isMuted={!professional.isActive}
+                className="size-14 shrink-0"
+                fallbackClassName="text-lg"
+              />
+            </span>
           ) : null
         }
-        meta={headerMeta()}
-        badges={
-          professional ? (
-            <>
-              <StatusBadge isActive={professional.isActive} />
-              {/* The schedule below belongs to one branch: with several floors the ficha
-                * has to say which one it is reading. */}
-              {showBranchSelector && branch ? (
-                <BranchTag names={[branch.name]} />
-              ) : null}
-            </>
+        meta={
+          // The schedule on this page belongs to one branch: with several floors the ficha
+          // has to say which one it is reading.
+          professional && showBranchSelector && branch ? (
+            <BranchTag names={[branch.name]} />
           ) : null
+        }
+        badges={
+          professional ? <StatusBadge isActive={professional.isActive} /> : null
         }
         actions={
-          professional && branchProfessional && branch && professionalId ? (
+          professional && canEdit && professionalId ? (
             <>
               <Button asChild>
                 <Link
@@ -165,6 +219,7 @@ export const ProfessionalDetailPage = () => {
                 </Link>
               </Button>
               <Button variant="outline" onClick={() => setIsEditing(true)}>
+                <Pencil className="size-4" />
                 {PROFESSIONALS_COPY.edit}
               </Button>
             </>
@@ -194,91 +249,73 @@ export const ProfessionalDetailPage = () => {
         <Tabs
           value={activeTab}
           onValueChange={value => {
-            if (!isProfessionalDetailTab(value)) return
-
-            const next = new URLSearchParams(searchParams)
-            if (value === 'summary') next.delete('tab')
-            else next.set('tab', value)
-            setSearchParams(next, { replace: true })
+            if (isProfessionalDetailTab(value)) changeTab(value)
           }}
-          className="flex flex-col gap-6"
+          className={PROFESSIONAL_DETAIL_GRID.page}
         >
-          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-            <TabsList>
-              <TabsTrigger value="summary">
-                {PROFESSIONALS_COPY.tabs.summary}
-              </TabsTrigger>
-              <TabsTrigger value="appointments">
-                {PROFESSIONALS_COPY.tabs.appointments}
-                {counts.total > 0 ? (
-                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    {counts.total}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-              <TabsTrigger value="services">
-                {PROFESSIONALS_COPY.tabs.services}
-                {offeredServices.length > 0 ? (
-                  <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
-                    {offeredServices.length}
-                  </span>
-                ) : null}
-              </TabsTrigger>
-              <TabsTrigger value="schedule">
-                {PROFESSIONALS_COPY.tabs.schedule}
-              </TabsTrigger>
-              <TabsTrigger value="notifications">
-                {PROFESSIONALS_COPY.tabs.notifications}
-              </TabsTrigger>
-            </TabsList>
-          </div>
+          <TabsList variant="line">
+            <TabsTrigger value="summary">
+              <LayoutDashboard />
+              {PROFESSIONALS_COPY.tabs.summary}
+            </TabsTrigger>
+            <TabsTrigger value="settings">
+              <Settings />
+              {PROFESSIONALS_COPY.tabs.settings}
+            </TabsTrigger>
+          </TabsList>
 
-          <TabsContent value="summary">
-            {historyError ?? (
-              <ProfessionalSummarySection
-                weeklyHours={weeklyHours}
-                isScheduleLoading={team.isLoading}
-                appointments={appointments}
-                counts={counts}
-                timeZone={timeZone}
-                isLoading={historyQuery.isLoading}
-                onSelectAppointment={setSelected}
+          <TabsContent value="summary" className="mt-0">
+            <div className={PROFESSIONAL_DETAIL_GRID.page}>
+              {historyQuery.isLoading ? (
+                <KeyFactsCardSkeleton />
+              ) : historyQuery.error ? null : (
+                <ProfessionalKeyFacts
+                  isActive={professional.isActive}
+                  todayShift={todayShift}
+                  todayLoad={todayLoad}
+                  upcoming={upcoming}
+                  counts={counts}
+                  timeZone={timeZone}
+                />
+              )}
+              <div className={PROFESSIONAL_DETAIL_GRID.columns}>
+                <div className={PROFESSIONAL_DETAIL_GRID.column}>
+                  {renderAppointments()}
+                </div>
+                <div className={PROFESSIONAL_DETAIL_GRID.column}>
+                  <ProfessionalSideColumn
+                    professionalId={professionalId}
+                    weeklyHours={weeklyHours}
+                    isScheduleLoading={team.isLoading}
+                    branchName={
+                      showBranchSelector ? (branch?.name ?? null) : null
+                    }
+                    today={today}
+                    services={offeredServices}
+                    isServicesLoading={servicesQuery.isLoading}
+                    onEditSchedule={
+                      canEdit ? () => setIsEditing(true) : undefined
+                    }
+                    onOpenSettings={() => changeTab('settings')}
+                  />
+                </div>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="settings" className="mt-0">
+            <div className={PROFESSIONAL_DETAIL_GRID.settings}>
+              <ProfessionalNotificationsSection
+                professionalId={professionalId}
               />
-            )}
-          </TabsContent>
-
-          <TabsContent value="appointments">
-            {historyError ?? (
-              <AppointmentActivitySection
-                appointments={appointments}
-                timeZone={timeZone}
-                perspective="professional"
-                isLoading={historyQuery.isLoading}
-                emptyTitle={PROFESSIONALS_COPY.historyEmptyTitle}
-                emptyDescription={PROFESSIONALS_COPY.historyEmptyDescription}
-                onSelect={setSelected}
-              />
-            )}
-          </TabsContent>
-
-          <TabsContent value="services">
-            <ProfessionalServicesSection
-              services={offeredServices}
-              isLoading={servicesQuery.isLoading}
-            />
-          </TabsContent>
-
-          <TabsContent value="schedule">
-            <ProfessionalScheduleSection
-              branchId={branch?.id ?? null}
-              professionalId={professionalId}
-              weeklyHours={weeklyHours}
-              isLoading={team.isLoading}
-            />
-          </TabsContent>
-
-          <TabsContent value="notifications">
-            <ProfessionalNotificationsSection professionalId={professionalId} />
+              {branch && weeklyHours ? (
+                <ProfessionalServiceWindowsSection
+                  branchId={branch.id}
+                  professionalId={professionalId}
+                  baselineHours={weeklyHours}
+                />
+              ) : null}
+            </div>
           </TabsContent>
         </Tabs>
       )}

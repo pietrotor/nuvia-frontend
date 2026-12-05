@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sidebar } from 'design-system-eduno'
-import { getPanelSidebarConfig } from '@/utils/constants/sidebar-config'
+import {
+  getPanelSessionActions,
+  getPanelSidebarConfig
+} from '@/utils/constants/sidebar-config'
 
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { PageErrorBoundary } from '@/components/PageErrorBoundary'
@@ -10,6 +13,7 @@ import { useBreadcrumbs } from '@/hooks'
 import { useSidebarConfig } from '@/hooks/useSidebarConfig'
 import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 
+import { useLogout } from '@/features/auth/hooks'
 import { useAuthStore } from '@/features/auth/store'
 import { SubscriptionAlert } from '@/features/subscription/components/SubscriptionAlert'
 import { useMySubscription } from '@/features/subscription/services'
@@ -41,6 +45,9 @@ export const AdminLayout = () => {
     })
   )
 
+  const logout = useLogout()
+  const sessionActions = useMemo(() => getPanelSessionActions(logout), [logout])
+
   const avatar = {
     fallback: (user?.name?.slice(0, 2) || '').toUpperCase(),
     name: user?.name,
@@ -48,13 +55,18 @@ export const AdminLayout = () => {
   }
 
   return (
-    <main className="flex h-dvh flex-col bg-background">
-      <AdminMobileNav groups={sidebarConfig.groups} avatar={avatar} />
+    <main className="flex h-dvh flex-col bg-canvas">
+      <AdminMobileNav
+        groups={sidebarConfig.groups}
+        actions={sessionActions}
+        avatar={avatar}
+      />
 
       <div className="flex min-h-0 flex-1">
         <div className="hidden shrink-0 lg:flex">
           <Sidebar
             sections={sidebarConfig.groups}
+            actions={sessionActions}
             smallLogo="/assets/images/logo.png"
             logo="/assets/images/logo_icon.png"
             avatar={avatar}
@@ -68,12 +80,13 @@ export const AdminLayout = () => {
           className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto md:p-6"
         >
           {subscriptionQuery.data ? (
-            <div className="mb-4 px-4 md:px-0">
-              {/* A banner about the plan is never worth taking the shell down for. */}
-              <ErrorBoundary fallback={() => null}>
-                <SubscriptionAlert subscription={subscriptionQuery.data} />
-              </ErrorBoundary>
-            </div>
+            // A banner about the plan is never worth taking the shell down for.
+            <ErrorBoundary fallback={() => null}>
+              <SubscriptionAlert
+                subscription={subscriptionQuery.data}
+                className="px-4 pt-4 md:mb-4 md:px-0 md:pt-0"
+              />
+            </ErrorBoundary>
           ) : null}
           <PageErrorBoundary>
             <Outlet />

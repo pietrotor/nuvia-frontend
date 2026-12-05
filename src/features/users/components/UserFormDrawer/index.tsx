@@ -9,7 +9,12 @@ import { DrawerLayerId, StackedDrawer } from '@/components'
 import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { useBusinessCountry } from '@/hooks/useBusinessCountry'
-import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
+import {
+  MESSAGE_VALIDATION_ERRORS,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PATTERNS
+} from '@/utils/validations'
 
 import { USER_ROLE_OPTIONS, USERS_COPY } from '../../constants'
 import { useUserForm } from '../../hooks/useUserForm'
@@ -160,8 +165,13 @@ export const UserFormDrawer = ({ user, onClose }: IUserFormDrawerProps) => {
               rules={{
                 required: MESSAGE_VALIDATION_ERRORS.required,
                 minLength: {
-                  value: 8,
+                  value: PASSWORD_MIN_LENGTH,
                   message: MESSAGE_VALIDATION_ERRORS.invalidPassword
+                },
+                maxLength: {
+                  value: PASSWORD_MAX_LENGTH,
+                  message:
+                    MESSAGE_VALIDATION_ERRORS.tooLong(PASSWORD_MAX_LENGTH)
                 },
                 pattern: {
                   value: PATTERNS.password,

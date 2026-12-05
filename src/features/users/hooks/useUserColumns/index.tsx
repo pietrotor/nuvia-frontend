@@ -35,12 +35,17 @@ export const useUserColumns = ({
         header: USERS_COPY.columns.name,
         meta: { pinned: 'left' },
         minSize: 200,
-        cell: ({ row }) => (
-          <IdentityCell
-            leading={<InitialsAvatar name={row.original.name} />}
-            primary={row.original.name}
-          />
-        )
+        cell: ({ row }) => {
+          const user = row.original
+
+          return (
+            <IdentityCell
+              leading={<InitialsAvatar name={user.name} />}
+              primary={user.name}
+              onOpen={user.isActive ? () => onEdit(user) : undefined}
+            />
+          )
+        }
       },
       {
         /** Email was the name's subtitle; as a column it is searchable by eye. */

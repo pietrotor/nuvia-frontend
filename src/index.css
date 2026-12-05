@@ -25,6 +25,10 @@
     --warning-foreground: 0 0% 9%;
     --info: 258 90% 66%;
     --info-foreground: 0 0% 98%;
+    /* Fallbacks while the published DS lacks canvas/highlight; ThemeProvider overrides these. */
+    --canvas: 0 0% 100%;
+    --highlight: 0 0% 88%;
+    --highlight-foreground: 0 0% 9%;
   }
 
   body {

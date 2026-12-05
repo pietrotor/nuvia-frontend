@@ -2,15 +2,15 @@ import {
   Alert,
   Badge,
   Button,
-  EmptyState,
   Input,
-  Skeleton
+  Skeleton,
+  Smartphone
 } from 'design-system-eduno'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { ConfirmDialog } from '@/components/ConfirmDialog'
-import { DetailSection } from '@/components/DetailSection'
+import { DetailPanel } from '@/components/DetailPanel'
 import { PhoneE164Field } from '@/components/PhoneE164Field'
 import { useAuthStore } from '@/features/auth/store'
 import { UserRoleEnum } from '@/features/auth/types'
@@ -41,9 +41,7 @@ export const ProfessionalNotificationsSection = ({
   professionalId
 }: IProfessionalNotificationsSectionProps) => {
   const copy = PROFESSIONALS_COPY.notifications
-  const canWrite = useAuthStore(state =>
-    state.hasRole(UserRoleEnum.OWNER)
-  )
+  const canWrite = useAuthStore(state => state.hasRole(UserRoleEnum.OWNER))
   const { countryCode, isReady } = useBusinessCountry()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const query = useProfessionalNotifications({ id: professionalId })
@@ -90,11 +88,13 @@ export const ProfessionalNotificationsSection = ({
 
   if (query.isLoading) {
     return (
-      <div className="flex max-w-2xl flex-col gap-4" aria-busy="true">
-        <span className="sr-only">{copy.loading}</span>
-        <Skeleton className="h-4 w-40" />
-        <Skeleton className="h-16 w-full" />
-      </div>
+      <DetailPanel title={copy.title} description={copy.description}>
+        <div className="flex flex-col gap-3 px-5 pb-5" aria-busy="true">
+          <span className="sr-only">{copy.loading}</span>
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-10 w-full" />
+        </div>
+      </DetailPanel>
     )
   }
 
@@ -116,16 +116,14 @@ export const ProfessionalNotificationsSection = ({
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
-      {query.data?.outboundBreakerOpen ? (
-        <Alert variant="destructive">{copy.breaker}</Alert>
-      ) : null}
-      {query.data?.internalBudgetDegraded ? (
-        <Alert>{copy.budget}</Alert>
-      ) : null}
-
-      <DetailSection title={copy.title}>
-        <p className="text-sm text-muted-foreground">{copy.description}</p>
+    <DetailPanel title={copy.title} description={copy.description}>
+      <div className="flex flex-col gap-4 px-5 pb-5">
+        {query.data?.outboundBreakerOpen ? (
+          <Alert variant="destructive">{copy.breaker}</Alert>
+        ) : null}
+        {query.data?.internalBudgetDegraded ? (
+          <Alert>{copy.budget}</Alert>
+        ) : null}
 
         {subscription ? (
           <ContactRow
@@ -135,91 +133,103 @@ export const ProfessionalNotificationsSection = ({
             onDisable={() => setConfirmDisable(true)}
           />
         ) : (
-          <EmptyState title={copy.emptyTitle} description={copy.emptyDescription} />
+          <div className="flex flex-col gap-0.5">
+            <p className="text-sm font-medium text-foreground">
+              {copy.emptyTitle}
+            </p>
+            <p className="text-pretty text-sm text-muted-foreground">
+              {copy.emptyDescription}
+            </p>
+          </div>
         )}
 
         {activationCode ? (
           <ActivationCallout code={activationCode} copy={copy} />
         ) : null}
-      </DetailSection>
 
-      {canWrite ? (
-        <form
-          noValidate
-          className="flex flex-col gap-4"
-          onSubmit={event => {
-            event.preventDefault()
-            void submit()
-          }}
-        >
-          <Input
-            id="professional-notification-name"
-            label={copy.displayName}
-            autoComplete="name"
-            {...form.register('displayName', {
-              required: MESSAGE_VALIDATION_ERRORS.required,
-              minLength: {
-                value: 2,
-                message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
-              }
-            })}
-            disabled={upsert.isPending}
-            error={form.formState.errors.displayName?.message}
-            hasError={Boolean(form.formState.errors.displayName)}
-          />
-
-          <Controller
-            control={form.control}
-            name="phoneE164"
-            rules={{
-              required: MESSAGE_VALIDATION_ERRORS.required,
-              validate: validateRequiredPhoneE164
+        {canWrite ? (
+          <form
+            noValidate
+            className="mt-1 flex flex-col gap-4 border-t border-border pt-5"
+            onSubmit={event => {
+              event.preventDefault()
+              void submit()
             }}
-            render={({ field, fieldState }) => {
-              const isPhoneBlocked = !isReady && !field.value
-
-              return (
-                <div className="flex flex-col gap-2">
-                  <PhoneE164Field
-                    id="professional-notification-phone"
-                    label={copy.phone}
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    defaultCountry={countryCode}
-                    disabled={upsert.isPending || isPhoneBlocked}
-                    countrySelectorDisabled={isPhoneBlocked}
-                    required
-                    error={fieldState.error?.message}
-                  />
-                  <p className="text-xs text-muted-foreground">{copy.phoneHint}</p>
-                </div>
-              )
-            }}
-          />
-
-          <div>
-            <Button
-              type="submit"
+          >
+            <p className="text-sm font-medium text-foreground">
+              {subscription ? copy.formTitleChange : copy.formTitleAdd}
+            </p>
+            <Input
+              id="professional-notification-name"
+              label={copy.displayName}
+              autoComplete="name"
+              {...form.register('displayName', {
+                required: MESSAGE_VALIDATION_ERRORS.required,
+                minLength: {
+                  value: 2,
+                  message: MESSAGE_VALIDATION_ERRORS.tooShort(2)
+                }
+              })}
               disabled={upsert.isPending}
-              isLoading={upsert.isPending}
-            >
-              {copy.save}
-            </Button>
-          </div>
-        </form>
-      ) : null}
+              error={form.formState.errors.displayName?.message}
+              hasError={Boolean(form.formState.errors.displayName)}
+            />
 
-      <ConfirmDialog
-        isOpen={confirmDisable}
-        question={copy.disableQuestion}
-        confirmLabel={copy.disableConfirm}
-        variant="destructive"
-        isPending={disable.isPending}
-        onConfirm={() => void onDisable()}
-        onClose={() => setConfirmDisable(false)}
-      />
-    </div>
+            <Controller
+              control={form.control}
+              name="phoneE164"
+              rules={{
+                required: MESSAGE_VALIDATION_ERRORS.required,
+                validate: validateRequiredPhoneE164
+              }}
+              render={({ field, fieldState }) => {
+                const isPhoneBlocked = !isReady && !field.value
+
+                return (
+                  <div className="flex flex-col gap-2">
+                    <PhoneE164Field
+                      id="professional-notification-phone"
+                      label={copy.phone}
+                      value={field.value}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      defaultCountry={countryCode}
+                      disabled={upsert.isPending || isPhoneBlocked}
+                      countrySelectorDisabled={isPhoneBlocked}
+                      required
+                      error={fieldState.error?.message}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {copy.phoneHint}
+                    </p>
+                  </div>
+                )
+              }}
+            />
+
+            <div>
+              <Button
+                type="submit"
+                disabled={upsert.isPending}
+                isLoading={upsert.isPending}
+              >
+                {copy.save}
+              </Button>
+            </div>
+          </form>
+        ) : null}
+
+        <ConfirmDialog
+          isOpen={confirmDisable}
+          question={copy.disableQuestion}
+          confirmLabel={copy.disableConfirm}
+          variant="destructive"
+          isPending={disable.isPending}
+          onConfirm={() => void onDisable()}
+          onClose={() => setConfirmDisable(false)}
+        />
+      </div>
+    </DetailPanel>
   )
 }
 
@@ -234,19 +244,27 @@ const ContactRow = ({
   canWrite: boolean
   onDisable: () => void
 }) => (
-  <div className="flex flex-wrap items-start justify-between gap-3 py-2">
-    <div className="min-w-0">
-      <p className="text-base font-semibold text-foreground">
-        {subscription.displayName}
-      </p>
-      <p className="text-sm tabular-nums text-muted-foreground">
-        {subscription.maskedPhone}
-      </p>
-      {subscription.latestDelivery ? (
-        <p className="mt-1 text-xs text-muted-foreground">
-          {copy.delivery[subscription.latestDelivery.status]}
+  <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex min-w-0 items-start gap-3">
+      <span
+        aria-hidden
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+      >
+        <Smartphone className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-foreground">
+          {subscription.displayName}
         </p>
-      ) : null}
+        <p className="text-sm tabular-nums text-muted-foreground">
+          {subscription.maskedPhone}
+        </p>
+        {subscription.latestDelivery ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {copy.delivery[subscription.latestDelivery.status]}
+          </p>
+        ) : null}
+      </div>
     </div>
     <div className="flex flex-wrap items-center gap-2">
       <ContactStatusBadge status={subscription.contactStatus} copy={copy} />
@@ -259,7 +277,7 @@ const ContactRow = ({
   </div>
 )
 
-const ContactStatusBadge = ({
+export const ContactStatusBadge = ({
   status,
   copy
 }: {

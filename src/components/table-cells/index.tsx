@@ -11,14 +11,19 @@ import {
   Trash2
 } from 'design-system-eduno'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { PhoneDisplay } from '@/components/PhoneDisplay'
+import { getAvatarTint } from '@/utils/avatarTint'
 import { formatMoneyParts } from '@/utils/formatMoney'
 import type { CountryCode } from 'libphonenumber-js'
 import { formatWeeklyHours } from '@/utils/formatWeeklyHours'
 import { cn } from '@/utils/cn'
 import type { IMoney } from '@/types'
 import type { TWeeklyHours } from '@/types/schedule.types'
+
+const IDENTITY_OPEN_CLASS =
+  'min-w-0 truncate rounded-sm text-left font-medium text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2'
 
 const toInitials = (name: string): string =>
   name
@@ -84,19 +89,40 @@ interface IIdentityCellProps {
   primary: ReactNode
   leading?: ReactNode
   className?: string
+  /** Detail route: a real link so Cmd/Ctrl-click and middle-click still work. */
+  href?: string
+  /** Drawer open: same look as the link, for records without a detail page. */
+  onOpen?: () => void
 }
 
 /** The row's name, and an avatar when the row is a person. Nothing stacked under it. */
 export const IdentityCell = ({
   primary,
   leading,
-  className
-}: IIdentityCellProps) => (
-  <div className={cn('flex min-w-0 items-center gap-2.5', className)}>
-    {leading}
-    <div className="truncate font-medium text-foreground">{primary}</div>
-  </div>
-)
+  className,
+  href,
+  onOpen
+}: IIdentityCellProps) => {
+  const label =
+    href != null ? (
+      <Link to={href} className={IDENTITY_OPEN_CLASS}>
+        {primary}
+      </Link>
+    ) : onOpen != null ? (
+      <button type="button" onClick={onOpen} className={IDENTITY_OPEN_CLASS}>
+        {primary}
+      </button>
+    ) : (
+      <div className="truncate font-medium text-foreground">{primary}</div>
+    )
+
+  return (
+    <div className={cn('flex min-w-0 items-center gap-2.5', className)}>
+      {leading}
+      {label}
+    </div>
+  )
+}
 
 interface IMutedTextCellProps {
   children: ReactNode
@@ -116,20 +142,54 @@ export const MutedTextCell = ({
 
 interface IInitialsAvatarProps {
   name: string | null | undefined
+  /** `lg` is the identity of a ficha header; rows and pickers keep the default. */
+  size?: 'sm' | 'lg'
+  /**
+   * Soft radial wash behind the circle. Only meaningful at `lg` on a ficha header —
+   * rows have no room for it.
+   */
+  withHalo?: boolean
   className?: string
 }
 
-export const InitialsAvatar = ({ name, className }: IInitialsAvatarProps) => (
-  <span
-    aria-hidden
-    className={cn(
-      'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary',
-      className
-    )}
-  >
-    {toInitials(name?.trim() || '?')}
-  </span>
-)
+export const InitialsAvatar = ({
+  name,
+  size = 'sm',
+  withHalo = false,
+  className
+}: IInitialsAvatarProps) => {
+  const tint = getAvatarTint(name?.trim() || '?')
+  const avatar = (
+    <span
+      aria-hidden
+      className={cn(
+        'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset',
+        tint.fallbackBg,
+        tint.fallbackText,
+        tint.ring,
+        size === 'lg' ? 'size-14 text-lg' : 'size-8 text-xs',
+        className
+      )}
+    >
+      {toInitials(name?.trim() || '?')}
+    </span>
+  )
+
+  if (!withHalo || size !== 'lg') return avatar
+
+  return (
+    <span className="relative inline-flex shrink-0">
+      <span
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-xl',
+          tint.fallbackBg
+        )}
+      />
+      {avatar}
+    </span>
+  )
+}
 
 interface IPhoneCellProps {
   phoneE164: string | null | undefined
@@ -211,8 +271,8 @@ export const StatusCell = ({
 
 interface IRowActionsProps {
   menuLabel: string
-  editLabel: string
-  onEdit: () => void
+  editLabel?: string
+  onEdit?: () => void
   deactivateLabel?: string
   onDeactivate?: () => void
   canDeactivate?: boolean
@@ -232,38 +292,49 @@ export const RowActions = ({
   onDeactivate,
   canDeactivate = false,
   editDisabled = false
-}: IRowActionsProps) => (
-  <div className="flex items-center justify-end">
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
-          variant="ghost"
-          aria-label={menuLabel}
-          className="size-8 rounded-md text-muted-foreground"
-        >
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={editDisabled} onSelect={onEdit}>
-          <Pencil className="size-4" />
-          {editLabel}
-        </DropdownMenuItem>
-        {canDeactivate && onDeactivate && deactivateLabel ? (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive"
-              onSelect={onDeactivate}
-            >
-              <Trash2 className="size-4" />
-              {deactivateLabel}
+}: IRowActionsProps) => {
+  const showEdit = Boolean(onEdit && editLabel)
+  const showDeactivate = Boolean(
+    canDeactivate && onDeactivate && deactivateLabel
+  )
+
+  if (!showEdit && !showDeactivate) return null
+
+  return (
+    <div className="flex items-center justify-end">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            aria-label={menuLabel}
+            className="size-8 rounded-md text-muted-foreground"
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {showEdit ? (
+            <DropdownMenuItem disabled={editDisabled} onSelect={onEdit}>
+              <Pencil className="size-4" />
+              {editLabel}
             </DropdownMenuItem>
-          </>
-        ) : null}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  </div>
-)
+          ) : null}
+          {showDeactivate ? (
+            <>
+              {showEdit ? <DropdownMenuSeparator /> : null}
+              <DropdownMenuItem
+                className="text-destructive"
+                onSelect={onDeactivate}
+              >
+                <Trash2 className="size-4" />
+                {deactivateLabel}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}

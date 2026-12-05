@@ -103,6 +103,7 @@ export const BranchesPage = () => {
       sortableColumnIds={sortableColumnIds}
       isLoading={branchesQuery.isLoading}
       isFetching={branchesQuery.isFetching}
+      onRowClick={openEdit}
     >
       <ConfirmDialog
         isOpen={Boolean(branchToDeactivate)}

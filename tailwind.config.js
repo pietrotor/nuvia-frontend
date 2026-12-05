@@ -11,6 +11,8 @@ export default {
       colors: {
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
+        // Page behind cards — set via ThemeProvider `canvasColor`. Surfaces stay white.
+        canvas: 'hsl(var(--canvas))',
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',
@@ -37,6 +39,11 @@ export default {
         accent: {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))'
+        },
+        // Soft non-status fill (notes, birthday). Never a button or status colour.
+        highlight: {
+          DEFAULT: 'hsl(var(--highlight))',
+          foreground: 'hsl(var(--highlight-foreground))'
         },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',

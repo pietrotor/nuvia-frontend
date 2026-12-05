@@ -229,6 +229,17 @@ header — the way a native sheet behaves. The last row of the panel clears the 
 `pb-[max(1rem,env(safe-area-inset-bottom))]`. The `Drawer` of the design system does this on its own;
 a hand-rolled `Sheet` gets there with `side="bottom"`, `SheetGrabber` and `useDragToDismiss`.
 
+**Own account.** The page about the person signed in opens with an identity, not a section
+title: `DetailHeader` without a back link, the same tinted `ProfessionalAvatar` the team gets,
+and role · business as meta; "Cerrar sesión" is its one `ghost` action. Below it there is **no
+surface at all** — "one surface per view" is a ceiling, not a quota. Each group lies on the page
+across the full width: title and one line of why in a fixed left column from `lg`, controls in
+the rest, groups told apart by space. No `max-w-*` cap that strands half the screen empty. What
+cannot be edited is shown as a value with a lock, never as a
+disabled input — a greyed field reads as empty. A rare action (changing the password) is a
+single row with `Cambiar` that expands in place, so three empty fields never lead the page.
+Reference: `features/account`.
+
 **Hover previews.** When a card has to drop information for lack of room — an agenda entry that
 only fits a name — the rest is offered on hover with the `panel` variant of `Tooltip`: read-only,
 `pointer-events-none`, opened after a short delay. Three groups, in the order the question is

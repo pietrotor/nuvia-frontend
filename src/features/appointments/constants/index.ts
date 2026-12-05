@@ -107,17 +107,19 @@ export const AGENDA_QUERY_KEYS = [
 
 /** Vocabulary of the history a ficha shows. */
 export const APPOINTMENT_HISTORY_COPY = {
-  upcoming: 'Próximas citas',
-  past: 'Historial',
-  attendedOne: 'visita atendida',
-  attendedMany: 'visitas atendidas',
   noShowOne: 'plantón',
   noShowMany: 'plantones',
   cancelledOne: 'cancelada',
   cancelledMany: 'canceladas',
   favoriteService: 'Suele pedir',
   openAppointment: (service: string, when: string) =>
-    `Ver la cita de ${service} del ${when}`
+    `Ver la cita de ${service} del ${when}`,
+  upcomingTitle: 'Próximas citas',
+  next: 'Próxima cita',
+  open: 'Ver cita',
+  withPerson: (name: string) => `con ${name}`,
+  historyTitle: 'Historial de citas',
+  historyDescription: 'Tocá una cita para ver el detalle.'
 } as const
 
 // Order the legend and the status filter by how much the status demands attention.

@@ -1,9 +1,15 @@
-export { AppointmentActivitySection } from './AppointmentActivitySection'
+export { AppointmentHistoryPanel } from './AppointmentHistoryPanel'
+export type { IAppointmentHistoryPanelProps } from './AppointmentHistoryPanel/types'
+export {
+  AppointmentListRow,
+  AppointmentStatusPill
+} from './AppointmentListRow'
 export type {
-  IAppointmentActivitySectionProps,
+  IAppointmentListRowProps,
   TAppointmentPerspective
-} from './AppointmentActivitySection/types'
-export { AppointmentHistorySummary } from './AppointmentHistorySummary'
+} from './AppointmentListRow/types'
+export { UpcomingAppointmentsPanel } from './UpcomingAppointmentsPanel'
+export type { IUpcomingAppointmentsPanelProps } from './UpcomingAppointmentsPanel/types'
 export { AgendaBar } from './AgendaBar'
 export type { IAgendaBarProps } from './AgendaBar/types'
 export { AgendaCalendar } from './AgendaCalendar'

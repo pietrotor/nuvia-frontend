@@ -20,4 +20,8 @@ const getVariables = () =>
 
 export const { API_URL, COOKIE_NAME, SITE_NAME } = getVariables()
 
+/** Nuvi's own WhatsApp (E.164). Renewals are manual, so the panel sends her there. */
+export const SUPPORT_WHATSAPP =
+  (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined) || null
+
 export const IS_PRODUCTION = import.meta.env.PROD

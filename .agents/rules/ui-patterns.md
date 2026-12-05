@@ -52,55 +52,61 @@ y configuración del negocio. No meter todo en un solo "Guardar" gigante.
 
 ### 4. Ficha
 
-Pantalla de lectura sobre una persona: clienta y profesional.
+Pantalla de lectura sobre una persona: clienta y profesional. Se lee de arriba abajo en
+tarjetas hermanas (`DetailPanel`, nunca anidadas), cada una con un título escrito como frase
+(`text-sm font-semibold`, no la etiqueta chica en mayúsculas):
 
 ```
-DetailHeader (volver + avatar + nombre + señal + acción operativa + Editar en outline)
-grid de dos columnas en lg: identidad (19rem) | actividad (44rem)
-  izquierda  → DetailSection: cómo contactarla, sus datos fijos, su resumen
-  derecha    → lo que viene (el historial completo, si hay pestañas, es de la suya)
+DetailHeader (volver + avatar lg con halo + nombre + señal + acción operativa + Editar en outline)
+KeyFactsCard a lo ancho: tres cifras con su línea de contexto
+grid xl: columna principal | columna lateral de 20rem
+  principal → UpcomingAppointmentsPanel (la próxima destacada) + AppointmentHistoryPanel (por mes)
+  lateral   → lo fijo de la persona, cada tarjeta con el acceso a donde se cambia
 ```
 
-Cuando la ficha carga **más de un trabajo** —leer el estado de la persona y además
-configurarla— se parte en pestañas (`Tabs` del design system) en vez de apilar todo en un
-scroll:
+- Las piezas compartidas son `DetailPanel` y `KeyFactsCard` (`src/components/`) y
+  `UpcomingAppointmentsPanel` / `AppointmentHistoryPanel` / `AppointmentListRow`
+  (`features/appointments/components`, con `perspective` para nombrar a la otra persona de la
+  cita). Una ficha nueva las compone; no copia su markup.
+- En mobile las cifras quedan en tres columnas compactas y todo lo demás se apila: primero la
+  actividad, después lo fijo.
 
-- La pestaña activa vive en la URL (`?tab=`), y la primera **no** se escribe en la query
-  string. Así se comparte o recarga la pantalla exacta, igual que la agenda.
-- La primera pestaña es siempre la de lectura operativa (lo que se consulta todos los días)
-  y es la que conserva el grid de dos columnas.
-- Un editor de configuración va en **su propia** pestaña. La anatomía #4 es de lectura: un
-  formulario por sección con su propio submit es la #3, y metido en la columna de identidad
-  le gana el lugar de arriba a lo que se mira a diario.
-- La barra va envuelta en `-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0`, para que en el
-  celular scrollee la barra y no la página. Mientras carga, `SkeletonTabsList` reserva su
-  alto para que no aparezca una fila nueva al montar.
+**Pestañas solo cuando hay dos trabajos distintos.** Partir en pestañas la misma lista de citas
+o los mismos datos obliga a adivinar dónde está cada cosa: todo lo que se consulta seguido va
+en la primera pestaña, aunque sea larga. Si además hay configuración que se toca una vez y se
+olvida (avisos, horarios por servicio), va en una segunda pestaña "Ajustes":
 
-Referencias: `ProfessionalDetailPage` (Resumen / Citas / Servicios / Horarios) y
-`ClientDetailPage`.
+- `TabsList variant="line"` del design system: subrayado de acento, icono + etiqueta, sin la
+  bandeja gris del segmented control (que queda para filtros de vista, no para navegar
+  secciones de una página).
+- La pestaña activa vive en la URL (`?tab=`) y la primera **no** se escribe. Un valor que ya no
+  existe cae en la primera.
+- Desde el resumen, la tarjeta que muestra el estado de un ajuste lleva el botón que abre esa
+  pestaña ("Configurar avisos"): el dueño llega a la configuración desde el dato, no buscándola.
+- Los ajustes son la anatomía #3 dentro de `DetailPanel`: cada tarjeta con su propio submit,
+  en una columna de `max-w-3xl`.
+
+Referencias: `ClientDetailPage` (solo lectura, sin pestañas) y `ProfessionalDetailPage`
+(Resumen / Ajustes).
 
 Reglas propias:
 
 - El nombre vive **solo** en el `DetailHeader`. Ninguna sección lo repite.
-- La bajada del header dice algo de la persona (desde cuándo viene, cuánto hace que no
-  aparece, qué turno tiene hoy), nunca describe la página **ni repite** un dato que una
-  sección de abajo ya muestra. Un número que todavía se está contando no va: `null` y `0`
-  no son lo mismo, y un "0 citas" equivocado es peor que ningún número.
+- La bajada del header dice algo de la persona (desde cuándo viene, en qué sucursal se lee),
+  nunca describe la página **ni repite** un dato que una tarjeta de abajo ya muestra. Un número
+  que todavía se está contando no va: `null` y `0` no son lo mismo, y un "0 citas" equivocado
+  es peor que ningún número.
 - La acción primaria del header es la **operativa** sobre la persona —WhatsApp en la
   clienta, ver en agenda en el profesional— y "Editar" siempre queda en `variant="outline"`.
   Editar es lo que menos se hace: no puede ser el botón más fuerte de la pantalla.
 - Los enlaces a otra pantalla del panel viajan por el contrato de query string de la
   pantalla destino (`useAgendaFilters` para la agenda) y con `resolveRoutePath`; nunca
   armando la ruta a mano.
-- **En mobile la columna de actividad va primera**, y primera en el DOM, no solo en el
-  orden visual: lo que sigue le gana al dato fijo, y el foco tiene que seguir a lo que se
-  ve. Desde `lg` se reordena con `lg:order-*`.
-- Cero cajas nuevas: `DetailSection` agrupa con título chico en mayúsculas, aire y, cuando hace
-  falta marcar estado, relleno tonal (`bg-muted/40`). Vale la regla de una superficie por vista.
 - Los números no pesan todos igual: uno es el titular y el resto es metadato. El color aparece
-  solo cuando significa algo (plantones > 0).
-- Cada cita del historial abre `AppointmentDetailDrawer`. Una ficha que no se puede tocar es un
-  reporte, no una herramienta.
+  solo cuando significa algo: si el problema es un plantón, se marca su línea
+  (`isDetailAlert`), no la cifra de atendidas.
+- Cada cita abre `AppointmentDetailDrawer`. Una ficha que no se puede tocar es un reporte,
+  no una herramienta.
 
 ## Vocabulario compartido
 
@@ -111,8 +117,8 @@ Reglas propias:
 | `WeekStrip` | `src/components/WeekStrip` | La semana de un vistazo. Peso y color, un solo acento (hoy); cada día abre el mismo tooltip panel con sus horarios (una sucursal → solo el rango; varias → una línea por sucursal) más el texto accesible, sin siete casilleros pintados. |
 | `BranchIcon` / `BranchTag` / `BranchSelector` | `src/components/` | Sucursal = un solo glifo (el del sidebar). `BranchTag` para "dónde atiende" con `+N`, nunca badge de estado: `variant="meta"` al lado de un nombre (con icono), `variant="value"` cuando contesta una columna ya etiquetada. `BranchSelector` para elegir sucursal, con el icono en el trigger y en cada opción; ningún `Selector` de sucursales se arma a mano. |
 | `ProfessionalAvatar` + `getAvatarTint` | `features/professionals/components/ProfessionalAvatar` | Avatar de una persona con su tint de identidad (paleta fija de seis). Identidad, no estado; inactivo → neutro. Único lugar con hue fuera de `primary` y la escala semántica. |
-| `DetailHeader` / `DetailSection` | `src/components/` | Encabezado y agrupador de fichas y detalles. `PageHeader` queda para listados y config. |
-| `WeeklySchedule` | `src/components/WeeklySchedule` | Semana día por día para leer. `formatWeeklyHours` es para celdas de tabla. |
+| `DetailHeader` / `DetailPanel` / `KeyFactsCard` | `src/components/` | Encabezado, tarjeta y cifras de una ficha. `DetailSection` queda para agrupar dentro de drawers; `PageHeader` para listados y config. |
+| `WeeklySchedule` | `src/components/WeeklySchedule` | Semana día por día para leer; `today` marca el día del negocio. `formatWeeklyHours` es para celdas de tabla. |
 | Celdas | `src/components/table-cells` | Dinero (`formatMoney`), duración, equipo, horario resumido. |
 | Acciones de fila | botones visibles | Prohibido menú de tres puntos: en touch es una trampa. |
 | Carga de tabla | `Skeleton` del DataTable | No un spinner suelto. |

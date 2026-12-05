@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 
-import { DetailSection } from '@/components/DetailSection'
+import { DetailPanel } from '@/components/DetailPanel'
 import {
   useBranchServices,
   useProfessionalServiceWindows,
@@ -71,41 +71,40 @@ export const ProfessionalServiceWindowsSection = ({
     windowsQuery.isLoading
 
   return (
-    <DetailSection
+    <DetailPanel
       title={PROFESSIONALS_COPY.detail.serviceWindows}
+      description={PROFESSIONALS_COPY.detail.serviceWindowsDescription}
       count={isLoading ? undefined : items.length}
     >
-      <p className="mb-4 text-sm text-muted-foreground">
-        {PROFESSIONALS_COPY.detail.serviceWindowsDescription}
-      </p>
-
-      {isLoading ? (
-        <div aria-busy="true" className="flex flex-col gap-3">
-          <span className="sr-only">
-            {PROFESSIONALS_COPY.detail.serviceWindowsLoading}
-          </span>
-          <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-          <div className="h-4 w-3/5 animate-pulse rounded bg-muted" />
-        </div>
-      ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {PROFESSIONALS_COPY.detail.serviceWindowsEmpty}
-        </p>
-      ) : (
-        <ul className="flex flex-col">
-          {items.map(item => (
-            <ServiceWindowRow
-              key={item.service.id}
-              branchId={branchId}
-              professionalId={professionalId}
-              service={item.service}
-              window={item.window}
-              baselineHours={baselineHours}
-            />
-          ))}
-        </ul>
-      )}
-    </DetailSection>
+      <div className="px-5 pb-5">
+        {isLoading ? (
+          <div aria-busy="true" className="flex flex-col gap-3">
+            <span className="sr-only">
+              {PROFESSIONALS_COPY.detail.serviceWindowsLoading}
+            </span>
+            <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-3/5 animate-pulse rounded bg-muted" />
+          </div>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {PROFESSIONALS_COPY.detail.serviceWindowsEmpty}
+          </p>
+        ) : (
+          <ul className="flex flex-col">
+            {items.map(item => (
+              <ServiceWindowRow
+                key={item.service.id}
+                branchId={branchId}
+                professionalId={professionalId}
+                service={item.service}
+                window={item.window}
+                baselineHours={baselineHours}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+    </DetailPanel>
   )
 }

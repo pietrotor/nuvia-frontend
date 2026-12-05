@@ -19,7 +19,8 @@ interface IProfessionalAvatarProps {
   avatarUrl?: string | null
   /** Someone off the book: the identity tint drops to plain neutral. */
   isMuted?: boolean
-  className?: string
+  // Carries the size (`size-*`): `cn` does not resolve conflicts, so a default here would win.
+  className: string
   fallbackClassName?: string
 }
 
@@ -35,7 +36,7 @@ export const ProfessionalAvatar = ({
   const tint = getAvatarTint(name, isMuted)
 
   return (
-    <Avatar className={cn('size-8 ring-1 ring-inset', tint.ring, className)}>
+    <Avatar className={cn('ring-1 ring-inset', tint.ring, className)}>
       {/* The initials sit underneath the photo instead of taking turns with it. The
           `AvatarImage` of the library only appears once the picture has loaded, which
           leaves the circle empty for a frame every time one of these mounts — and on the

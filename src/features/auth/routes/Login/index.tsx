@@ -2,11 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Button, Checkbox, Input, Typography } from 'design-system-eduno'
 import Cookies from 'js-cookie'
 import { useForm, useWatch } from 'react-hook-form'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { COOKIE_NAME, SITE_NAME } from '@/config'
 import { routerManager } from '@/routes'
-import { AppRoutesEnum } from '@/utils'
+import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
 import { LoginAside } from '../../components/LoginAside'
@@ -135,13 +136,21 @@ export const Login = () => {
                 })}
               />
 
-              <Checkbox
-                checked={rememberMe}
-                onCheckedChange={checked =>
-                  setValue('rememberMe', checked === true)
-                }
-                label={LOGIN_COPY.rememberMe}
-              />
+              <div className="flex items-center justify-between gap-3">
+                <Checkbox
+                  checked={rememberMe}
+                  onCheckedChange={checked =>
+                    setValue('rememberMe', checked === true)
+                  }
+                  label={LOGIN_COPY.rememberMe}
+                />
+                <Link
+                  to={resolveRoutePath(AppRoutesEnum.FORGOT_PASSWORD)}
+                  className="shrink-0 text-sm font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {LOGIN_COPY.forgotPassword}
+                </Link>
+              </div>
 
               <Button type="submit" fullWidth isLoading={isLoading}>
                 {isLoading ? LOGIN_COPY.submitting : LOGIN_COPY.submit}

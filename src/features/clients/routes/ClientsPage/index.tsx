@@ -4,6 +4,8 @@ import { ResourceListPage } from '@/components/ResourceListPage'
 import { useBusinessCountry } from '@/hooks/useBusinessCountry'
 import { usePagination } from '@/hooks/usePagination'
 import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
+import { routerManager } from '@/routes'
+import { AppRoutesEnum } from '@/utils/constants/routes'
 
 import { ClientFormDrawer } from '../../components/ClientFormDrawer'
 import { CLIENTS_COPY } from '../../constants'
@@ -30,6 +32,14 @@ export const ClientsPage = () => {
   const openCreate = useCallback(() => setDrawerClientId(null), [])
   const openEdit = useCallback(
     (client: IClient) => setDrawerClientId(client.id),
+    []
+  )
+  const openDetail = useCallback(
+    (client: IClient) =>
+      routerManager.to({
+        name: AppRoutesEnum.CLIENT_DETAIL,
+        params: { clientId: client.id }
+      }),
     []
   )
   const closeDrawer = useCallback(() => setDrawerClientId(undefined), [])
@@ -75,6 +85,7 @@ export const ClientsPage = () => {
       configuration={configuration}
       isLoading={clientsQuery.isLoading}
       isFetching={clientsQuery.isFetching}
+      onRowClick={openDetail}
     >
       {drawerClientId !== undefined ? (
         <ClientFormDrawer clientId={drawerClientId} onClose={closeDrawer} />

@@ -18,9 +18,12 @@ export const useSidebarConfig = (config: ISidebarConfig): ISidebarConfig => {
         return hasRole(route.allowedRoles)
       })
       .map(route => {
-        const isActive = matches.some(
-          match => Boolean(match.id) && match.id === route.id
-        )
+        const isActive =
+          Boolean(route.id) &&
+          matches.some(
+            match =>
+              match.id === route.id || match.handle?.sidebarId === route.id
+          )
 
         if (route.items) {
           return { ...route, isActive, items: markActiveRoutes(route.items) }
