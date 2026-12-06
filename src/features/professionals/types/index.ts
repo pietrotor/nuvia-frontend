@@ -91,3 +91,18 @@ export interface IProfessionalFormValues {
   weeklyHours: TWeeklyHours
   isActive: boolean
 }
+
+export type TCalendarConnectionStatus = 'active' | 'reauth_required'
+
+/** The Google calendar a professional's appointments are copied to. Never carries credentials. */
+export interface IProfessionalCalendarConnection {
+  connected: boolean
+  status: TCalendarConnectionStatus | null
+  accountEmail: string | null
+  connectedAt: string | null
+  lastErrorCode: string | null
+}
+
+export interface IStartCalendarConnectionResponse {
+  authorizationUrl: string
+}

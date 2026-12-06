@@ -41,6 +41,7 @@ import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { ProfessionalNotificationsSection } from '../../components/ProfessionalNotificationsSection'
 import { ProfessionalServiceWindowsSection } from '../../components/ProfessionalServiceWindowsSection'
 import { PROFESSIONALS_COPY } from '../../constants'
+import { useCalendarReturnNotice } from '../../hooks/useCalendarReturnNotice'
 import { useProfessional, useProfessionalAppointments } from '../../services'
 import { ProfessionalKeyFacts } from './components/ProfessionalKeyFacts'
 import { ProfessionalSideColumn } from './components/ProfessionalSideColumn'
@@ -56,6 +57,7 @@ import { isProfessionalDetailTab } from './utils/isProfessionalDetailTab'
 export const ProfessionalDetailPage = () => {
   const { professionalId } = useParams<{ professionalId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
+  useCalendarReturnNotice()
   const timeZone = useBusinessTimezone()
   const { branch, showSelector: showBranchSelector } = useActiveBranch()
   const team = useBranchProfessionals({ branchId: branch?.id ?? null })

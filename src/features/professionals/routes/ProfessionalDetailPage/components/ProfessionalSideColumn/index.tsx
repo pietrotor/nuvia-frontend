@@ -8,6 +8,7 @@ import { AppRoutesEnum } from '@/utils/constants/routes'
 import { formatMoney } from '@/utils/formatMoney'
 import { resolveRoutePath } from '@/utils/resolveRoutePath'
 
+import { ProfessionalCalendarPanel } from '../../../../components/ProfessionalCalendarPanel'
 import { ContactStatusBadge } from '../../../../components/ProfessionalNotificationsSection'
 import { PROFESSIONALS_COPY } from '../../../../constants'
 import { useProfessionalNotifications } from '../../../../services'
@@ -178,6 +179,8 @@ export const ProfessionalSideColumn = ({
         professionalId={professionalId}
         onOpenSettings={onOpenSettings}
       />
+
+      <ProfessionalCalendarPanel professionalId={professionalId} />
     </>
   )
 }

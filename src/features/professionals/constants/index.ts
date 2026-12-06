@@ -136,6 +136,44 @@ export const PROFESSIONALS_COPY = {
       configure: 'Configurar avisos',
       manage: 'Gestionar'
     },
+    calendar: {
+      title: 'Google Calendar',
+      none: 'Las citas de esta cuenta no se copian a ningún calendario. Conectá un Gmail y cada cita nueva, reagendada o cancelada aparece sola en su calendario.',
+      connect: 'Conectar Google Calendar',
+      reconnect: 'Reconectar',
+      disconnect: 'Desconectar',
+      active: 'Sincronizando',
+      needsReconnect: 'Hay que reconectar',
+      needsReconnectHint:
+        'Google ya no acepta el acceso guardado, así que las citas nuevas no llegan a su calendario. Reconectá la cuenta para retomarlas.',
+      oneWay:
+        'Solo va de Nuvi a Google: lo que se cambie en el calendario no modifica las citas.',
+      disconnectQuestion:
+        '¿Desconectar Google Calendar? Las citas dejan de copiarse. Los eventos que ya están en el calendario se quedan como están.',
+      disconnectConfirm: 'Sí, desconectar',
+      disconnected: 'Desconectamos Google Calendar.',
+      connected:
+        'Google Calendar quedó conectado. Las citas de los próximos días ya se están copiando.',
+      loadError: 'No pudimos cargar el estado de Google Calendar.',
+      loading: 'Cargando Google Calendar…',
+      readOnlyHint: 'Solo la dueña puede conectar o desconectar el calendario.',
+      errors: {
+        access_denied:
+          'No se conectó: cancelaste el permiso en Google. Podés intentarlo de nuevo cuando quieras.',
+        invalid:
+          'No pudimos completar la conexión. Volvé a empezar desde el botón de conectar.',
+        CALENDAR_AUTHORIZATION_INVALID:
+          'El permiso de Google caducó antes de terminar. Volvé a conectar.',
+        CALENDAR_SCOPE_NOT_GRANTED:
+          'Falta el permiso para crear eventos en el calendario. En la pantalla de Google dejá marcada esa casilla.',
+        CALENDAR_REFRESH_TOKEN_MISSING:
+          'Google no entregó un acceso duradero. Quitá el acceso de Nuvi en tu cuenta de Google y conectá de nuevo.',
+        CALENDAR_NOT_CONFIGURED:
+          'La conexión con Google todavía no está habilitada en este entorno.',
+        fallback:
+          'No pudimos conectar Google Calendar. Volvé a intentar en un momento.'
+      } as Record<string, string>
+    },
     serviceWindows: 'Horarios por servicio',
     serviceWindowsDescription:
       'Opcional. Por defecto ofrece cada servicio en todo su horario. Activá un horario personalizado solo si en esta sucursal lo da en franjas distintas (por ejemplo, masajes de mañana y depilación de tarde).',
