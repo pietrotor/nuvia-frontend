@@ -33,6 +33,8 @@ const professional = (
 ): IBranchProfessional => ({
   id: 'pro-1',
   name: 'Ana',
+  specialty: null,
+  bio: null,
   isActive: true,
   avatarUrl: null,
   weeklyHours
@@ -46,6 +48,9 @@ const service = (
   id,
   name,
   description: null,
+  includes: null,
+  excludes: null,
+  preparation: null,
   keywords: [],
   durationMinutes: 60,
   price: { amount: '100.00', currency: 'BOB', symbol: 'Bs' },

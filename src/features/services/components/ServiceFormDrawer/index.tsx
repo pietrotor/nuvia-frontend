@@ -15,9 +15,33 @@ import type { IProfessional } from '@/features/professionals'
 import { useAnimatedOverlay } from '@/hooks/useAnimatedOverlay'
 import { MESSAGE_VALIDATION_ERRORS, PATTERNS } from '@/utils/validations'
 
-import { SERVICES_COPY } from '../../constants'
+import {
+  SERVICE_DETAIL_MAX_LENGTH,
+  SERVICE_DETAILS_COPY,
+  SERVICES_COPY
+} from '../../constants'
 import { useServiceForm } from '../../hooks/useServiceForm'
-import { BookingQuestionKindEnum, type IService } from '../../types'
+import {
+  BookingQuestionKindEnum,
+  type IService,
+  type IServiceFormValues
+} from '../../types'
+
+type TServiceDetailField = Extract<
+  keyof IServiceFormValues,
+  'includes' | 'excludes' | 'preparation'
+>
+
+const SERVICE_DETAIL_FIELDS: {
+  name: TServiceDetailField
+  label: string
+  placeholder: string
+  hint?: string
+}[] = [
+  { name: 'includes', ...SERVICE_DETAILS_COPY.includes },
+  { name: 'excludes', ...SERVICE_DETAILS_COPY.excludes },
+  { name: 'preparation', ...SERVICE_DETAILS_COPY.preparation }
+]
 
 interface IServiceFormDrawerProps {
   service?: IService | null
@@ -128,6 +152,52 @@ export const ServiceFormDrawer = ({
             />
           )}
         />
+
+        <fieldset className="flex flex-col gap-4 rounded-lg border border-border p-4">
+          <legend className="px-1 text-sm font-medium text-foreground">
+            {SERVICE_DETAILS_COPY.sectionTitle}
+          </legend>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {SERVICE_DETAILS_COPY.sectionHint}
+          </p>
+
+          {SERVICE_DETAIL_FIELDS.map(detail => (
+            <Controller
+              key={detail.name}
+              control={form.control}
+              name={detail.name}
+              rules={{
+                maxLength: {
+                  value: SERVICE_DETAIL_MAX_LENGTH,
+                  message: MESSAGE_VALIDATION_ERRORS.tooLong(
+                    SERVICE_DETAIL_MAX_LENGTH
+                  )
+                }
+              }}
+              render={({ field, fieldState }) => (
+                <div className="flex flex-col gap-1.5">
+                  <Textarea
+                    id={`service-${detail.name}`}
+                    label={detail.label}
+                    {...field}
+                    disabled={isPending}
+                    rows={3}
+                    placeholder={detail.placeholder}
+                    description={detail.hint}
+                    error={fieldState.error?.message}
+                    hasError={Boolean(fieldState.error)}
+                  />
+                  <p
+                    className="text-right text-xs tabular-nums text-muted-foreground"
+                    aria-live="polite"
+                  >
+                    {SERVICE_DETAILS_COPY.counter(field.value.length)}
+                  </p>
+                </div>
+              )}
+            />
+          ))}
+        </fieldset>
 
         <Controller
           control={form.control}

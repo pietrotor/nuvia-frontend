@@ -54,9 +54,30 @@ const branches: IBranch[] = [
 ]
 
 const professionals: IProfessional[] = [
-  { id: 'ana', name: 'Ana', avatarUrl: null, isActive: true },
-  { id: 'bea', name: 'Bea', avatarUrl: null, isActive: false },
-  { id: 'cami', name: 'Cami', avatarUrl: null, isActive: true }
+  {
+    id: 'ana',
+    name: 'Ana',
+    specialty: null,
+    bio: null,
+    avatarUrl: null,
+    isActive: true
+  },
+  {
+    id: 'bea',
+    name: 'Bea',
+    specialty: null,
+    bio: null,
+    avatarUrl: null,
+    isActive: false
+  },
+  {
+    id: 'cami',
+    name: 'Cami',
+    specialty: null,
+    bio: null,
+    avatarUrl: null,
+    isActive: true
+  }
 ]
 
 const assignments: IBranchAssignment[] = [

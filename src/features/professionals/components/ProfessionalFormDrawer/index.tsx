@@ -1,4 +1,4 @@
-import { Button, Input, Label } from 'design-system-eduno'
+import { Button, Input, Label, Textarea } from 'design-system-eduno'
 import { useRef, useState } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,7 +12,11 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { getApiError } from '@/utils/getApiError'
 import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
-import { PROFESSIONALS_COPY } from '../../constants'
+import {
+  PROFESSIONAL_BIO_MAX_LENGTH,
+  PROFESSIONAL_SPECIALTY_MAX_LENGTH,
+  PROFESSIONALS_COPY
+} from '../../constants'
 import { useProfessionalForm } from '../../hooks/useProfessionalForm'
 import {
   useDeleteProfessionalAvatar,
@@ -191,6 +195,69 @@ export const ProfessionalFormDrawer = ({
               error={fieldState.error?.message}
               hasError={Boolean(fieldState.error)}
             />
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="specialty"
+          rules={{
+            maxLength: {
+              value: PROFESSIONAL_SPECIALTY_MAX_LENGTH,
+              message: MESSAGE_VALIDATION_ERRORS.tooLong(
+                PROFESSIONAL_SPECIALTY_MAX_LENGTH
+              )
+            }
+          }}
+          render={({ field, fieldState }) => (
+            <div className="flex flex-col gap-1.5">
+              <Input
+                id="professional-specialty"
+                label={PROFESSIONALS_COPY.fields.specialty}
+                {...field}
+                disabled={isPending}
+                placeholder={PROFESSIONALS_COPY.fields.specialtyPlaceholder}
+                error={fieldState.error?.message}
+                hasError={Boolean(fieldState.error)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {PROFESSIONALS_COPY.fields.specialtyHint}
+              </p>
+            </div>
+          )}
+        />
+
+        <Controller
+          control={form.control}
+          name="bio"
+          rules={{
+            maxLength: {
+              value: PROFESSIONAL_BIO_MAX_LENGTH,
+              message: MESSAGE_VALIDATION_ERRORS.tooLong(
+                PROFESSIONAL_BIO_MAX_LENGTH
+              )
+            }
+          }}
+          render={({ field, fieldState }) => (
+            <div className="flex flex-col gap-1.5">
+              <Textarea
+                id="professional-bio"
+                label={PROFESSIONALS_COPY.fields.bio}
+                {...field}
+                disabled={isPending}
+                rows={4}
+                placeholder={PROFESSIONALS_COPY.fields.bioPlaceholder}
+                description={PROFESSIONALS_COPY.fields.bioHint}
+                error={fieldState.error?.message}
+                hasError={Boolean(fieldState.error)}
+              />
+              <p
+                className="text-right text-xs tabular-nums text-muted-foreground"
+                aria-live="polite"
+              >
+                {PROFESSIONALS_COPY.fields.bioCounter(field.value.length)}
+              </p>
+            </div>
           )}
         />
 

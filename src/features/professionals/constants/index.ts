@@ -1,3 +1,7 @@
+/** Mirror the backend limits (OWNER_TEXT_LIMITS.professionalSpecialty / professionalBio). */
+export const PROFESSIONAL_SPECIALTY_MAX_LENGTH = 255
+export const PROFESSIONAL_BIO_MAX_LENGTH = 2000
+
 export const PROFESSIONALS_COPY = {
   title: 'Profesionales',
   description: 'Todo el equipo del negocio y dónde atiende.',
@@ -73,6 +77,15 @@ export const PROFESSIONALS_COPY = {
   },
   fields: {
     name: 'Nombre',
+    specialty: 'Especialidad',
+    specialtyHint: 'Opcional. Tu asistente la menciona al presentar al equipo.',
+    specialtyPlaceholder: 'Dermatología',
+    bio: 'Presentación',
+    bioHint:
+      'Opcional. Una presentación corta que tu asistente puede compartir si le preguntan por esta persona. Lo que no escribas, no lo inventa.',
+    bioPlaceholder: 'Atiende desde 2015 y se especializa en piel sensible.',
+    bioCounter: (current: number) =>
+      `${current} de ${PROFESSIONAL_BIO_MAX_LENGTH} caracteres`,
     weeklyHours: 'Horario semanal',
     isActive: 'Activo',
     photo: 'Foto',

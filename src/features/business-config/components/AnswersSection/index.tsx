@@ -2,10 +2,15 @@ import { Button, Input, Plus, Textarea, Trash2 } from 'design-system-eduno'
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 
 import { useNotifications } from '@/hooks/useNotifications'
+import { useTradeVocabulary } from '@/hooks/useTradeVocabulary'
 import { getApiError } from '@/utils/getApiError'
 import { MESSAGE_VALIDATION_ERRORS } from '@/utils/validations'
 
-import { BUSINESS_CONFIG_COPY } from '../../constants'
+import {
+  BUSINESS_CONFIG_COPY,
+  BUSINESS_DESCRIPTION_MAX_LENGTH,
+  buildBusinessDescriptionCopy
+} from '../../constants'
 import { useUpdateBusinessConfig } from '../../services'
 import { SettingsSectionEnum } from '../../types'
 import type {
@@ -13,23 +18,24 @@ import type {
   IBusinessConfig,
   ISettingsSectionProps
 } from '../../types'
+import { appendQuestion } from '../../utils/appendQuestion'
 import { entriesToFaq, faqToEntries } from '../../utils/faqMapping'
 import { SettingsField } from '../SettingsField'
 import { SettingsPanel } from '../SettingsPanel'
 import { SettingsSaveBar } from '../SettingsSaveBar'
 
-const MAX_BUSINESS_NOTES_LENGTH = 500
-
 const { faq, fields, sections } = BUSINESS_CONFIG_COPY
 
 const toFormValues = (config: IBusinessConfig): IAnswersFormValues => ({
   entries: faqToEntries(config.faq),
-  businessNotes: config.agentPolicy.businessNotes ?? ''
+  businessDescription: config.businessDescription ?? ''
 })
 
 export const AnswersSection = ({ config }: ISettingsSectionProps) => {
   const { addSuccessNotification, addErrorNotification } = useNotifications()
   const updateMutation = useUpdateBusinessConfig()
+  const { lexicon } = useTradeVocabulary()
+  const descriptionCopy = buildBusinessDescriptionCopy(lexicon)
 
   const form = useForm<IAnswersFormValues>({
     defaultValues: toFormValues(config),
@@ -42,7 +48,7 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
     try {
       await updateMutation.mutateAsync({
         faq: entriesToFaq(values.entries),
-        agentPolicy: { businessNotes: values.businessNotes.trim() || null }
+        businessDescription: values.businessDescription.trim() || null
       })
       form.reset(values)
       addSuccessNotification(BUSINESS_CONFIG_COPY.saved)
@@ -161,29 +167,62 @@ export const AnswersSection = ({ config }: ISettingsSectionProps) => {
 
       <Controller
         control={form.control}
-        name="businessNotes"
+        name="businessDescription"
         rules={{
           maxLength: {
-            value: MAX_BUSINESS_NOTES_LENGTH,
-            message: MESSAGE_VALIDATION_ERRORS.tooLong(MAX_BUSINESS_NOTES_LENGTH)
+            value: BUSINESS_DESCRIPTION_MAX_LENGTH,
+            message: MESSAGE_VALIDATION_ERRORS.tooLong(
+              BUSINESS_DESCRIPTION_MAX_LENGTH
+            )
           }
         }}
         render={({ field, fieldState }) => (
           <SettingsField
-            htmlFor="config-business-notes"
-            label={fields.businessNotes.label}
-            hint={fields.businessNotes.hint}
+            htmlFor="config-business-description"
+            label={descriptionCopy.label}
+            hint={descriptionCopy.hint}
           >
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-muted-foreground">
+                {descriptionCopy.suggestionsTitle}
+              </p>
+              <ul className="flex flex-wrap gap-2">
+                {descriptionCopy.suggestions.map(question => (
+                  <li key={question}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending}
+                      aria-label={descriptionCopy.suggestionAriaLabel(question)}
+                      onClick={() =>
+                        field.onChange(
+                          appendQuestion(field.value, question)
+                        )
+                      }
+                      className="h-auto min-h-9 whitespace-normal text-left font-normal"
+                    >
+                      {question}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <Textarea
-              id="config-business-notes"
+              id="config-business-description"
               {...field}
               disabled={isPending}
-              rows={4}
-              maxLength={MAX_BUSINESS_NOTES_LENGTH}
-              placeholder={fields.businessNotes.placeholder}
+              rows={8}
+              placeholder={descriptionCopy.placeholder}
               error={fieldState.error?.message}
               hasError={Boolean(fieldState.error)}
             />
+            <p
+              className="text-right text-xs tabular-nums text-muted-foreground"
+              aria-live="polite"
+            >
+              {descriptionCopy.counter(field.value.length)}
+            </p>
           </SettingsField>
         )}
       />

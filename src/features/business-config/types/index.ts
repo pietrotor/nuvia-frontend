@@ -55,7 +55,6 @@ export interface IBookingPolicy {
 export interface IAgentPolicy {
   handoffAutoResumeMinutes: number
   emojiPolicy: EmojiPolicyEnum
-  businessNotes: string | null
 }
 
 export interface IBusinessConfig {
@@ -73,6 +72,8 @@ export interface IBusinessConfig {
   agentPolicy: IAgentPolicy
   clientReminderPolicy?: IClientReminderPolicy
   faq: Record<string, string>
+  /** One free-prose field about the business. The agent reads it as information, not instructions. */
+  businessDescription: string | null
   whatsappConnected: boolean
 }
 
@@ -88,6 +89,7 @@ export interface IUpdateBusinessConfigPayload {
   agentPolicy?: Partial<IAgentPolicy>
   clientReminderPolicy?: IClientReminderPolicy
   faq?: Record<string, string>
+  businessDescription?: string | null
 }
 
 /** Shared by every editable settings section: they all patch the same business config. */
@@ -119,7 +121,7 @@ export interface IFaqEntry {
 
 export interface IAnswersFormValues {
   entries: IFaqEntry[]
-  businessNotes: string
+  businessDescription: string
 }
 
 export interface IBookingFormValues {

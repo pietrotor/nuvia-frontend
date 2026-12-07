@@ -136,6 +136,8 @@ export const ProfessionalsPage = () => {
       const drawerProfessional: IBranchProfessional = {
         id: professional.id,
         name: professional.name,
+        specialty: professional.specialty,
+        bio: professional.bio,
         avatarUrl: professional.avatarUrl,
         isActive: professional.isActive,
         weeklyHours: assignment?.weeklyHours ?? DEFAULT_WEEKLY_HOURS

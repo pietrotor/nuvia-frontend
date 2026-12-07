@@ -5,6 +5,10 @@ import type { TWeeklyHours } from '@/types/schedule.types'
 export interface IProfessional {
   id: string
   name: string
+  /** One line the agent uses to place the person ("Dermatología"). */
+  specialty: string | null
+  /** Short presentation the agent may share when asked about the person. */
+  bio: string | null
   isActive: boolean
   /** Relative API path to the avatar, or null when none was uploaded. */
   avatarUrl: string | null
@@ -30,12 +34,14 @@ export interface ITeamRosterProfessional extends IProfessional {
 
 export interface ICreateProfessionalPayload {
   name: string
+  specialty?: string | null
+  bio?: string | null
   weeklyHours: TWeeklyHours
   isActive?: boolean
 }
 
 export type TUpdateProfessionalPayload = Partial<
-  Pick<ICreateProfessionalPayload, 'name' | 'isActive'>
+  Pick<ICreateProfessionalPayload, 'name' | 'specialty' | 'bio' | 'isActive'>
 >
 
 export type TNotificationContactStatus =
@@ -88,6 +94,8 @@ export interface IUpsertNotificationPayload {
 
 export interface IProfessionalFormValues {
   name: string
+  specialty: string
+  bio: string
   weeklyHours: TWeeklyHours
   isActive: boolean
 }
