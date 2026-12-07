@@ -98,6 +98,19 @@ export const router = createBrowserRouter([
                     }
                   },
                   {
+                    id: AppRoutesEnum.CONVERSATIONS,
+                    path: 'conversations',
+                    lazy: async () => {
+                      const { ConversationsPage } = await import(
+                        '@/features/conversations/routes'
+                      )
+                      return { element: <ConversationsPage /> }
+                    },
+                    handle: {
+                      breadcrumb: 'Conversaciones'
+                    }
+                  },
+                  {
                     id: AppRoutesEnum.CLIENTS,
                     path: 'clients',
                     lazy: async () => {

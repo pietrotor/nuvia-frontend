@@ -6,6 +6,7 @@ import {
   Layers,
   LogOut,
   Settings,
+  Smartphone,
   User,
   Users,
   UsersRound,
@@ -52,6 +53,13 @@ export const getPanelSidebarConfig = (labels: {
           icon: <ClipboardList />,
           isActive: false,
           onClick: () => routerManager.to({ name: AppRoutesEnum.AGENDA })
+        },
+        {
+          id: AppRoutesEnum.CONVERSATIONS,
+          title: 'Conversaciones',
+          icon: <Smartphone />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.CONVERSATIONS })
         },
         {
           id: AppRoutesEnum.CLIENTS,
