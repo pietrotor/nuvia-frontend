@@ -33,7 +33,7 @@ export const ProfessionalAvatar = ({
 }: IProfessionalAvatarProps) => {
   const imageSrc = useAuthenticatedImage(avatarUrl)
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null)
-  const tint = getAvatarTint(name, isMuted)
+  const tint = getAvatarTint(isMuted)
 
   return (
     <Avatar className={cn('ring-1 ring-inset', tint.ring, className)}>
@@ -43,7 +43,7 @@ export const ProfessionalAvatar = ({
           agenda they mount by the dozen. */}
       <AvatarFallback
         className={cn(
-          'text-xs font-semibold',
+          'text-xs font-normal',
           tint.fallbackBg,
           tint.fallbackText,
           fallbackClassName

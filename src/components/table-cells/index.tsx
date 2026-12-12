@@ -144,26 +144,21 @@ interface IInitialsAvatarProps {
   name: string | null | undefined
   /** `lg` is the identity of a ficha header; rows and pickers keep the default. */
   size?: 'sm' | 'lg'
-  /**
-   * Soft radial wash behind the circle. Only meaningful at `lg` on a ficha header —
-   * rows have no room for it.
-   */
-  withHalo?: boolean
   className?: string
 }
 
 export const InitialsAvatar = ({
   name,
   size = 'sm',
-  withHalo = false,
   className
 }: IInitialsAvatarProps) => {
-  const tint = getAvatarTint(name?.trim() || '?')
-  const avatar = (
+  const tint = getAvatarTint()
+
+  return (
     <span
       aria-hidden
       className={cn(
-        'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-1 ring-inset',
+        'relative z-[1] inline-flex shrink-0 items-center justify-center rounded-full font-normal ring-1 ring-inset',
         tint.fallbackBg,
         tint.fallbackText,
         tint.ring,
@@ -172,21 +167,6 @@ export const InitialsAvatar = ({
       )}
     >
       {toInitials(name?.trim() || '?')}
-    </span>
-  )
-
-  if (!withHalo || size !== 'lg') return avatar
-
-  return (
-    <span className="relative inline-flex shrink-0">
-      <span
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-xl',
-          tint.fallbackBg
-        )}
-      />
-      {avatar}
     </span>
   )
 }

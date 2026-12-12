@@ -29,6 +29,9 @@
     --canvas: 0 0% 100%;
     --highlight: 0 0% 88%;
     --highlight-foreground: 0 0% 9%;
+    /* Initials of someone without a photo: the same colours for everybody, as Teams does. */
+    --avatar: 215 45% 84%;
+    --avatar-foreground: 216 98% 16%;
   }
 
   body {

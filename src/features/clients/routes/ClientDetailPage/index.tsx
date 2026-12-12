@@ -135,7 +135,7 @@ export const ClientDetailPage = () => {
         title={client?.name ?? CLIENTS_COPY.unnamedClient}
         avatar={
           client ? (
-            <InitialsAvatar name={client.name} size="lg" withHalo />
+            <InitialsAvatar name={client.name} size="lg" />
           ) : null
         }
         meta={client ? relationLine() : null}

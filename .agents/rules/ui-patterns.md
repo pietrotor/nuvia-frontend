@@ -57,7 +57,7 @@ tarjetas hermanas (`DetailPanel`, nunca anidadas), cada una con un título escri
 (`text-sm font-semibold`, no la etiqueta chica en mayúsculas):
 
 ```
-DetailHeader (volver + avatar lg con halo + nombre + señal + acción operativa + Editar en outline)
+DetailHeader (volver + avatar lg + nombre + señal + acción operativa + Editar en outline)
 KeyFactsCard a lo ancho: tres cifras con su línea de contexto
 grid xl: columna principal | columna lateral de 20rem
   principal → UpcomingAppointmentsPanel (la próxima destacada) + AppointmentHistoryPanel (por mes)
@@ -113,10 +113,10 @@ Reglas propias:
 | Pieza | Dónde | Regla |
 |---|---|---|
 | `StatusBadge` | `src/components/StatusBadge` | Único para activo / inactivo. Texto siempre visible. |
-| Lista de equipo | `features/professionals/components/ProfessionalRow` | Las personas viven en una sola superficie: avatar con tint de identidad, nombre y servicios a la izquierda; hoy (turno + citas del día en una celda) y días que atiende en columnas compartidas; acciones `ghost` visibles. La columna de sucursal existe solo en el alcance "todas". Cada label dice qué contesta la columna, no su abreviatura. En mobile la fila se apila, no se convierte en otra tarjeta. |
+| Lista de equipo | `features/professionals/components/ProfessionalRow` | Las personas viven en una sola superficie: avatar, nombre y servicios a la izquierda; hoy (turno + citas del día en una celda) y días que atiende en columnas compartidas; acciones `ghost` visibles. La columna de sucursal existe solo en el alcance "todas". Cada label dice qué contesta la columna, no su abreviatura. En mobile la fila se apila, no se convierte en otra tarjeta. |
 | `WeekStrip` | `src/components/WeekStrip` | La semana de un vistazo. Peso y color, un solo acento (hoy); cada día abre el mismo tooltip panel con sus horarios (una sucursal → solo el rango; varias → una línea por sucursal) más el texto accesible, sin siete casilleros pintados. |
 | `BranchIcon` / `BranchTag` / `BranchSelector` | `src/components/` | Sucursal = un solo glifo (el del sidebar). `BranchTag` para "dónde atiende" con `+N`, nunca badge de estado: `variant="meta"` al lado de un nombre (con icono), `variant="value"` cuando contesta una columna ya etiquetada. `BranchSelector` para elegir sucursal, con el icono en el trigger y en cada opción; ningún `Selector` de sucursales se arma a mano. |
-| `ProfessionalAvatar` + `getAvatarTint` | `features/professionals/components/ProfessionalAvatar` | Avatar de una persona con su tint de identidad (paleta fija de seis). Identidad, no estado; inactivo → neutro. Único lugar con hue fuera de `primary` y la escala semántica. |
+| `ProfessionalAvatar` + `getAvatarTint` | `features/professionals/components/ProfessionalAvatar` | Avatar de una persona. Sin foto: iniciales azul marino sobre el mismo azul grisáceo para todos (`bg-avatar`, estilo Teams), nunca un color por persona; inactivo → un paso más apagado. |
 | `DetailHeader` / `DetailPanel` / `KeyFactsCard` | `src/components/` | Encabezado, tarjeta y cifras de una ficha. `DetailSection` queda para agrupar dentro de drawers; `PageHeader` para listados y config. |
 | `WeeklySchedule` | `src/components/WeeklySchedule` | Semana día por día para leer; `today` marca el día del negocio. `formatWeeklyHours` es para celdas de tabla. |
 | Celdas | `src/components/table-cells` | Dinero (`formatMoney`), duración, equipo, horario resumido. |

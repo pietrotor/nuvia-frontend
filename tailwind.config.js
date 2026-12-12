@@ -45,6 +45,10 @@ export default {
           DEFAULT: 'hsl(var(--highlight))',
           foreground: 'hsl(var(--highlight-foreground))'
         },
+        avatar: {
+          DEFAULT: 'hsl(var(--avatar))',
+          foreground: 'hsl(var(--avatar-foreground))'
+        },
         destructive: {
           DEFAULT: 'hsl(var(--destructive))',
           foreground: 'hsl(var(--destructive-foreground))'

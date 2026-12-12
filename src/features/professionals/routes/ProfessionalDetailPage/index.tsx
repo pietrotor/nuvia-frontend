@@ -31,12 +31,10 @@ import { useActiveBranch, useBranchProfessionals } from '@/features/branches'
 import { useServices } from '@/features/services'
 import { useBusinessTimezone } from '@/hooks/useBusinessTimezone'
 import { routerManager } from '@/routes'
-import { cn } from '@/utils/cn'
 import { AppRoutesEnum } from '@/utils/constants/routes'
 import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 
 import { ProfessionalAvatar } from '../../components/ProfessionalAvatar'
-import { getAvatarTint } from '../../components/ProfessionalAvatar/utils/getAvatarTint'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { ProfessionalNotificationsSection } from '../../components/ProfessionalNotificationsSection'
 import { ProfessionalServiceWindowsSection } from '../../components/ProfessionalServiceWindowsSection'
@@ -180,23 +178,13 @@ export const ProfessionalDetailPage = () => {
         title={professional?.name ?? PROFESSIONALS_COPY.detailTitle}
         avatar={
           professional ? (
-            <span className="relative inline-flex shrink-0">
-              <span
-                aria-hidden
-                className={cn(
-                  'pointer-events-none absolute left-1/2 top-1/2 size-20 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-60 blur-xl',
-                  getAvatarTint(professional.name, !professional.isActive)
-                    .fallbackBg
-                )}
-              />
-              <ProfessionalAvatar
-                name={professional.name}
-                avatarUrl={professional.avatarUrl}
-                isMuted={!professional.isActive}
-                className="size-14 shrink-0"
-                fallbackClassName="text-lg"
-              />
-            </span>
+            <ProfessionalAvatar
+              name={professional.name}
+              avatarUrl={professional.avatarUrl}
+              isMuted={!professional.isActive}
+              className="size-14 shrink-0"
+              fallbackClassName="text-lg"
+            />
           ) : null
         }
         meta={

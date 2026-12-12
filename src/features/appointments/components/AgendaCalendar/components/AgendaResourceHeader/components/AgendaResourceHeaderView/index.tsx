@@ -148,7 +148,10 @@ export const AgendaResourceHeaderView = ({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={PROFESSIONAL_PREVIEW_COPY.triggerAriaLabel(resource.name)}
+            aria-label={PROFESSIONAL_PREVIEW_COPY.triggerAriaLabel(
+              resource.name,
+              preview.appointmentCount
+            )}
             className={cn(
               'flex max-w-full items-center rounded-md text-left outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1',
               isDense
@@ -160,15 +163,26 @@ export const AgendaResourceHeaderView = ({
             onFocus={handleFocus}
             onBlur={handleBlur}
           >
-            <ProfessionalAvatar
-              name={resource.name}
-              avatarUrl={resource.avatarUrl}
-              className={cn(
-                'shrink-0',
-                isDense ? 'size-6' : 'size-7',
-                isOffDuty && 'opacity-60'
+            <span className="relative shrink-0">
+              <ProfessionalAvatar
+                name={resource.name}
+                avatarUrl={resource.avatarUrl}
+                className={cn(
+                  isDense ? 'size-6' : 'size-7',
+                  isOffDuty && 'opacity-60'
+                )}
+              />
+              {/* The whole day, past hours included: the grid rarely fits it on one
+                * screen, and this is what says there is more above or below. */}
+              {preview.appointmentCount > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none tabular-nums text-primary-foreground ring-2 ring-card"
+                >
+                  {preview.appointmentCount}
+                </span>
               )}
-            />
+            </span>
             {/* The whole name is one hover away, in the preview, and in the label the
               * screen reader announces. */}
             <span

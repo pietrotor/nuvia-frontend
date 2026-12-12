@@ -89,25 +89,20 @@ semántica. Usalo diluido (`bg-highlight/15`).
 ## Color: gris no es lo mismo que plano
 
 Los neutros del panel se tiñen levemente hacia la marca (`neutralColor` del tema), así que
-una pantalla no se siente fría. El color **saturado** entra por tres puertas, y solo tres:
+una pantalla no se siente fría. El color **saturado** entra por dos puertas, y solo dos:
 
 1. **Estado, con la escala semántica.** `success` / `warning` / `info` / `destructive` cuando
    algo *significa* un estado (presencia hoy, un plantón, un error). Color **más** texto, nunca
    color solo.
-2. **Identidad, con el tint de la persona.** En una pantalla de personas, cada una tiene un
-   color suave y fijo (`getAvatarTint`, paleta de seis) en el fallback de su avatar y en el
-   halo que lo ilumina. Es identidad, no estado: dice *quién*, no *qué pasa*. No pasa a los
-   controles ni al texto.
-3. **Highlight**, el relleno suave de arriba — énfasis sin estado.
+2. **Highlight**, el relleno suave de arriba — énfasis sin estado.
 
-**El color entra como luz, no como bloque.** Un rectángulo pintado arriba de cada tarjeta
-convierte una grilla de seis personas en seis banners, y encima termina en un canto duro que
-parte la superficie en dos. Un halo radial detrás del retrato da el mismo color y se apaga solo:
-tiñe sin cortar nada. Si necesitás pintar un bloque de color, preguntate qué información lleva —
-si no lleva ninguna, es un banner.
+**Las personas no tienen color propio.** Sin foto, el avatar es el mismo círculo para todos,
+como Teams: azul grisáceo claro con iniciales azul marino en peso normal (`bg-avatar` /
+`text-avatar-foreground`). Las iniciales ya dicen quién es. Nada de
+paletas por persona ni halos de color detrás del retrato. La identidad la da la foto o el nombre.
 
-Fuera de esas dos puertas, el color es ruido. Y al revés: si una pantalla de gente quedó toda
-gris, le falta la identidad — no es que "así es el sistema".
+Si necesitás pintar un bloque de color, preguntate qué información lleva — si no lleva
+ninguna, es un banner. Fuera de esas dos puertas, el color es ruido.
 
 No todo con el mismo aire. Agrupá fuerte lo que se lee junto (`gap-1.5` entre nombre y
 servicios) y dejá aire real entre grupos (`gap-4` entre identidad y el dato del día). Una
@@ -129,5 +124,5 @@ hover de una superficie. El resto sigue el presupuesto de `ui-patterns.md`.
    una grilla y todas pesan lo mismo.
 
 Referencia viva: `features/professionals/components/ProfessionalRow` — una sola superficie
-para todo el equipo, tint de identidad contenido en el avatar, datos del día alineados entre
+para todo el equipo, avatar uniforme cuando no hay foto, datos del día alineados entre
 filas y la semana resuelta con peso y un solo acento.
