@@ -1,9 +1,8 @@
-import { DetailSection } from '@/components/DetailSection'
-import { SkeletonLine, SkeletonTabsList } from '@/components/skeletons'
-import { WeeklyScheduleSkeleton } from '@/components/WeeklySchedule/Skeleton'
-import { AppointmentActivitySectionSkeleton } from '@/features/appointments/components/AppointmentActivitySection/Skeleton'
+import { DetailPanelSkeleton } from '@/components/DetailPanel/Skeleton'
+import { KeyFactsCardSkeleton } from '@/components/KeyFactsCard/Skeleton'
+import { SkeletonLine } from '@/components/skeletons'
 
-import { PROFESSIONALS_COPY } from '../../constants'
+import { PROFESSIONAL_DETAIL_GRID } from './constants'
 
 interface IProfessionalServicesSkeletonProps {
   rows?: number
@@ -29,26 +28,30 @@ export const ProfessionalServicesSkeleton = ({
   </ul>
 )
 
+export const ProfessionalAppointmentsSkeleton = () => (
+  <>
+    <DetailPanelSkeleton rows={1} />
+    <DetailPanelSkeleton rows={3} />
+  </>
+)
+
 /**
- * The body of the ficha while the professional loads. The `DetailHeader` renders outside
- * the loading branch, so what stands in is the tab bar and what the first tab opens on —
- * in the same order the real thing lands in, activity first on a phone.
+ * The ficha while the professional loads: the tab row and the summary it opens on, in the
+ * same grid, so nothing jumps when the data arrives. The `DetailHeader` renders outside.
  */
 export const ProfessionalDetailSkeleton = () => (
-  <div className="flex flex-col gap-6">
-    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <SkeletonTabsList widths={['w-16', 'w-12', 'w-20', 'w-16', 'w-14']} />
+  <div className={PROFESSIONAL_DETAIL_GRID.page} aria-hidden>
+    <div className="flex gap-6 border-b border-border pb-3">
+      <SkeletonLine className="h-4 w-20" />
+      <SkeletonLine className="h-4 w-16" delayMs={90} />
     </div>
-
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,19rem)_minmax(0,44rem)] lg:gap-12">
-      <div className="min-w-0 lg:order-2">
-        <AppointmentActivitySectionSkeleton />
+    <KeyFactsCardSkeleton />
+    <div className={PROFESSIONAL_DETAIL_GRID.columns}>
+      <div className={PROFESSIONAL_DETAIL_GRID.column}>
+        <ProfessionalAppointmentsSkeleton />
       </div>
-
-      <div className="flex flex-col gap-8 lg:order-1">
-        <DetailSection title={PROFESSIONALS_COPY.detail.week}>
-          <WeeklyScheduleSkeleton />
-        </DetailSection>
+      <div className={PROFESSIONAL_DETAIL_GRID.column}>
+        <DetailPanelSkeleton rows={4} />
       </div>
     </div>
   </div>

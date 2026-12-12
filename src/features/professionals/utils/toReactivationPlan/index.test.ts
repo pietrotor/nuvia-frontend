@@ -34,6 +34,8 @@ const professional = (
 ): ITeamRosterProfessional => ({
   id: 'pro',
   name: 'Cami',
+  specialty: null,
+  bio: null,
   avatarUrl: null,
   isActive,
   branchAssignments,

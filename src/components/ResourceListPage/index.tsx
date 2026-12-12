@@ -23,6 +23,10 @@ export interface IResourceListPageProps<TData> extends Omit<
   isFetching?: boolean
   /** See `showContent` in the shell: skip the table when a prerequisite is missing. */
   showTable?: boolean
+  /** Opens the record from any non-interactive part of the row. */
+  onRowClick?: (row: TData) => void
+  /** Defaults to every row when `onRowClick` is set. */
+  isRowClickable?: (row: TData) => boolean
   children?: ReactNode
 }
 
@@ -38,6 +42,8 @@ export const ResourceListPage = <TData,>({
   isLoading = false,
   isFetching = false,
   showTable = true,
+  onRowClick,
+  isRowClickable,
   ...shell
 }: IResourceListPageProps<TData>) => {
   const tableColumns = useMemo(() => {
@@ -70,6 +76,8 @@ export const ResourceListPage = <TData,>({
           filterMode={FilterModeEnum.SERVER}
           isLoading={isLoading}
           isFetching={isFetching}
+          onRowClick={onRowClick}
+          isRowClickable={isRowClickable}
         />
       }
     />

@@ -1,12 +1,16 @@
 import {
   Activity,
   Building2,
+  CircleUserRound,
   ClipboardList,
   Layers,
+  LogOut,
   Settings,
+  Smartphone,
   User,
   Users,
-  UsersRound
+  UsersRound,
+  type ISidebarAction
 } from 'design-system-eduno'
 
 import { routerManager } from '@/routes'
@@ -15,6 +19,23 @@ import { UserRoleEnum } from '@/features/auth/types'
 import type { ISidebarConfig } from '@/hooks/useSidebarConfig'
 
 import { AppRoutesEnum } from './routes'
+
+// Pinned under the navigation, next to the person they act on, for every role.
+export const getPanelSessionActions = (
+  onLogout: () => void
+): ISidebarAction[] => [
+  {
+    title: 'Mi cuenta',
+    icon: <CircleUserRound />,
+    onClick: () => routerManager.to({ name: AppRoutesEnum.ACCOUNT })
+  },
+  {
+    title: 'Cerrar sesión',
+    icon: <LogOut />,
+    variant: 'danger',
+    onClick: onLogout
+  }
+]
 
 export const getPanelSidebarConfig = (labels: {
   clients: string
@@ -32,6 +53,13 @@ export const getPanelSidebarConfig = (labels: {
           icon: <ClipboardList />,
           isActive: false,
           onClick: () => routerManager.to({ name: AppRoutesEnum.AGENDA })
+        },
+        {
+          id: AppRoutesEnum.CONVERSATIONS,
+          title: 'Conversaciones',
+          icon: <Smartphone />,
+          isActive: false,
+          onClick: () => routerManager.to({ name: AppRoutesEnum.CONVERSATIONS })
         },
         {
           id: AppRoutesEnum.CLIENTS,

@@ -88,7 +88,10 @@ export const PROFESSIONAL_PREVIEW_COPY = {
   noServices: 'Sin servicios asignados',
   noAppointments: 'Sin citas',
   filterAction: 'Ver solo su agenda',
-  triggerAriaLabel: (name: string) => `Ver ficha de ${name}`,
+  triggerAriaLabel: (name: string, appointmentCount: number) =>
+    appointmentCount === 0
+      ? `Ver ficha de ${name}`
+      : `Ver ficha de ${name}, ${appointmentCount === 1 ? '1 cita' : `${appointmentCount} citas`}`,
   onDuty: 'En jornada',
   startsAt: (time: string) => `Entra a las ${time}`,
   finished: 'Terminó su jornada',

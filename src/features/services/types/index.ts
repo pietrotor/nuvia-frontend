@@ -27,6 +27,10 @@ export interface IService {
   id: string
   name: string
   description: string | null
+  /** What the agent may tell about the service, relayed as written. */
+  includes: string | null
+  excludes: string | null
+  preparation: string | null
   keywords: string[]
   durationMinutes: number
   price: IMoney
@@ -43,6 +47,9 @@ export interface IService {
 export interface ICreateServicePayload {
   name: string
   description?: string | null
+  includes?: string | null
+  excludes?: string | null
+  preparation?: string | null
   keywords?: string[]
   durationMinutes: number
   price: string
@@ -69,6 +76,9 @@ export interface IServiceBookingQuestionFormValues {
 export interface IServiceFormValues {
   name: string
   description: string
+  includes: string
+  excludes: string
+  preparation: string
   keywordsText: string
   durationMinutes: number
   price: string

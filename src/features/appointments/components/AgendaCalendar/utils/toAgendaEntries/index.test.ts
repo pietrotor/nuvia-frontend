@@ -13,8 +13,22 @@ import { toAgendaEntries } from '.'
 const TIME_ZONE = 'America/La_Paz'
 
 const professionals: IProfessional[] = [
-  { id: 'pro-1', name: 'Ana', isActive: true, avatarUrl: null },
-  { id: 'pro-2', name: 'Beto', isActive: true, avatarUrl: null }
+  {
+    id: 'pro-1',
+    name: 'Ana',
+    specialty: null,
+    bio: null,
+    isActive: true,
+    avatarUrl: null
+  },
+  {
+    id: 'pro-2',
+    name: 'Beto',
+    specialty: null,
+    bio: null,
+    isActive: true,
+    avatarUrl: null
+  }
 ]
 
 const appointment = (

@@ -22,6 +22,7 @@ import { toBusinessWeekday } from '@/utils/toBusinessWeekday'
 import { ProfessionalFormDrawer } from '../../components/ProfessionalFormDrawer'
 import { ProfessionalsGrid } from '../../components/ProfessionalsGrid'
 import { PROFESSIONALS_COPY } from '../../constants'
+import { useCalendarReturnNotice } from '../../hooks/useCalendarReturnNotice'
 import { useTeamDayLoad } from '../../hooks/useTeamDayLoad'
 import { useTeamRoster } from '../../hooks/useTeamRoster'
 import { useUpdateProfessional } from '../../services'
@@ -31,6 +32,7 @@ import { SEARCHABLE_FROM } from './constants'
 import type { IProfessionalDrawerTarget } from './types'
 
 export const ProfessionalsPage = () => {
+  useCalendarReturnNotice()
   const { professionalsNav } = useTradeVocabulary()
   const queryClient = useQueryClient()
   const { addSuccessNotification, addErrorNotification } = useNotifications()
@@ -134,6 +136,8 @@ export const ProfessionalsPage = () => {
       const drawerProfessional: IBranchProfessional = {
         id: professional.id,
         name: professional.name,
+        specialty: professional.specialty,
+        bio: professional.bio,
         avatarUrl: professional.avatarUrl,
         isActive: professional.isActive,
         weeklyHours: assignment?.weeklyHours ?? DEFAULT_WEEKLY_HOURS

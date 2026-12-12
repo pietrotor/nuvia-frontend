@@ -1,5 +1,6 @@
 export enum AppRoutesEnum {
   LOGIN = 'Login',
+  FORGOT_PASSWORD = 'ForgotPassword',
   UNAUTHORIZED = 'Unauthorized',
   AGENDA = 'Agenda',
   CONVERSATIONS = 'Conversations',
@@ -14,5 +15,6 @@ export enum AppRoutesEnum {
   USERS = 'Users',
   BUSINESS_CONFIG = 'BusinessConfig',
   WHATSAPP_SESSION = 'WhatsappSession',
-  AGENT_TRACES = 'AgentTraces'
+  AGENT_TRACES = 'AgentTraces',
+  ACCOUNT = 'Account'
 }

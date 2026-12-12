@@ -26,6 +26,9 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
     return {
       name: '',
       description: '',
+      includes: '',
+      excludes: '',
+      preparation: '',
       keywordsText: '',
       durationMinutes: 60,
       price: '',
@@ -43,6 +46,9 @@ const toFormValues = (service?: IService | null): IServiceFormValues => {
   return {
     name: service.name,
     description: service.description ?? '',
+    includes: service.includes ?? '',
+    excludes: service.excludes ?? '',
+    preparation: service.preparation ?? '',
     keywordsText: (service.keywords ?? []).join(', '),
     durationMinutes: service.durationMinutes,
     price: service.price.amount,
@@ -80,6 +86,9 @@ const toPayload = (values: IServiceFormValues): ICreateServicePayload => {
   const payload: ICreateServicePayload = {
     name: values.name.trim(),
     description: values.description.trim() || null,
+    includes: values.includes.trim() || null,
+    excludes: values.excludes.trim() || null,
+    preparation: values.preparation.trim() || null,
     keywords: parseKeywords(values.keywordsText),
     durationMinutes: Number(values.durationMinutes),
     price: values.price.trim(),

@@ -44,44 +44,54 @@ export const CLIENTS_COPY = {
   },
   detailTitle: 'Ficha de clienta',
   unnamedClient: 'Sin nombre',
-  backToList: 'Volver a clientas',
+  backToList: (clientPlural: string) => `Volver a ${clientPlural}`,
   loadingDetail: 'Cargando la ficha…',
   detailLoadError: 'No pudimos cargar la ficha.',
   historyLoadError: 'No pudimos cargar el historial de citas.',
   historyEmptyTitle: 'Todavía no tiene citas',
   historyEmptyDescription:
     'Cuando agende, acá vas a ver lo que viene y lo que ya pasó.',
-  tabs: {
-    summary: 'Resumen',
-    appointments: 'Reservas',
-    data: 'Datos',
-    activity: 'Actividad'
-  },
   detail: {
+    facts: {
+      visits: 'Visitas atendidas',
+      lastVisit: 'Última visita',
+      noShows: 'Plantones'
+    },
+    neverVisited: 'Todavía no vino',
+    noVisitsHint: 'Se cuenta cuando marcás una cita como atendida',
+    noCancellations: 'Nunca canceló',
+    cancellations: (count: number) =>
+      count === 1 ? 'Canceló 1 cita' : `Canceló ${count} citas`,
+    upcoming: {
+      emptyTitle: 'No tiene citas agendadas',
+      emptyDescription: 'Escribile por WhatsApp para agendar su próxima visita.'
+    },
+    history: {
+      emptyTitle: 'Todavía no tiene citas pasadas',
+      emptyDescription: 'Acá vas a ver cada visita, plantón o cancelación.'
+    },
     personalData: 'Datos personales',
-    upcomingAppointments: 'Próximas reservas',
-    noUpcomingTitle: 'No tiene próximas reservas',
-    noUpcomingDescription:
-      'Cuando vuelva a agendar, su próxima visita aparecerá acá.',
-    contact: 'Contacto',
-    notes: 'Notas internas',
-    noNotes: 'Sin notas todavía. Anotá alergias, preferencias de horario o lo que convenga recordar.',
-    record: 'Su historial',
-    activity: 'Actividad',
-    noData: 'Sin registrar',
-    noActivityTitle: 'Todavía no hay actividad',
-    noActivityDescription:
-      'Las reservas y sus cambios de estado aparecerán acá.',
-    appointmentActivity: (status: string) => `Reserva ${status}`,
+    profile: {
+      title: 'Contacto y datos',
+      whatsapp: 'WhatsApp',
+      email: 'Correo',
+      birthDate: 'Cumpleaños',
+      identification: 'Documento',
+      address: 'Dirección',
+      notLoaded: 'Sin cargar'
+    },
+    notes: {
+      title: 'Notas internas',
+      hint: 'Solo las ve tu equipo, nunca la persona.',
+      empty: 'Anotá alergias, preferencias de horario o lo que convenga recordar.',
+      add: 'Agregar nota'
+    },
+    editData: 'Editar datos',
     whatsapp: 'Escribir por WhatsApp',
     call: 'Llamar',
     copyPhone: 'Copiar número',
     copiedPhone: 'Número copiado',
-    since: (month: string) => `Clienta desde ${month}`,
-    lastVisit: (relative: string) => `última visita ${relative}`,
-    neverVisited: 'todavía sin visitas',
-    noAppointments: 'Todavía sin citas',
-    noShowWarning: (count: number) =>
-      count === 1 ? '1 plantón' : `${count} plantones`
+    since: (client: string, month: string) => `${client} desde ${month}`,
+    noAppointments: 'Todavía sin citas'
   }
 } as const

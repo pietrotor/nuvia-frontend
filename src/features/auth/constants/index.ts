@@ -18,10 +18,58 @@ export const LOGIN_COPY = {
   submit: 'Entrar al panel',
   submitting: 'Entrando…',
   success: 'Listo, entraste.',
-  // There is no self-service password reset: the accounts are created from the panel,
-  // so the way back in is the person who created them.
-  help: '¿No podés entrar? Pedile a la dueña del negocio que revise tu usuario desde Configuración → Usuarios.',
+  forgotPassword: '¿Olvidaste tu contraseña?',
+  help: 'Si no te llega el código, pedile a la dueña del negocio que revise tu usuario desde Configuración → Usuarios.',
   // Anchors the bottom of the form column so it stops floating in the middle of a void.
+  footerTagline: 'Tu asistente de WhatsApp para agendar citas.',
+  footerRights: (year: number) => `© ${year} ${SITE_NAME}`
+} as const
+
+export const PASSWORD_RESET_RESEND_COOLDOWN_SECONDS = 60
+export const PASSWORD_RESET_CODE_LENGTH = 6
+
+export const FORGOT_PASSWORD_COPY = {
+  progress: {
+    label: 'Progreso de recuperación',
+    steps: ['Correo', 'Código', 'Contraseña']
+  },
+  emailStep: {
+    eyebrow: 'Paso 1 de 3 · Identificá tu cuenta',
+    title: 'Recuperar contraseña',
+    subtitle:
+      'Escribí el correo con el que entrás al panel. Te enviaremos un código seguro para continuar.',
+    email: 'Correo',
+    emailPlaceholder: 'vos@tunegocio.com',
+    submit: 'Enviar código',
+    submitting: 'Enviando…',
+    backToLogin: 'Volver al inicio de sesión'
+  },
+  codeStep: {
+    eyebrow: 'Paso 2 de 3 · Verificá tu correo',
+    title: 'Ingresá el código',
+    subtitle: 'Escribí los 6 dígitos que enviamos a',
+    code: 'Código de verificación',
+    submit: 'Verificar código',
+    submitting: 'Verificando…',
+    resend: 'Enviar otro código',
+    resendWait: (seconds: number) =>
+      `Podés pedir otro código en 00:${String(seconds).padStart(2, '0')}`,
+    changeEmail: 'Cambiar correo',
+    spamHint: 'Si no lo encontrás, revisá la carpeta de spam.'
+  },
+  passwordStep: {
+    eyebrow: 'Paso 3 de 3 · Protegé tu cuenta',
+    title: 'Creá tu nueva contraseña',
+    subtitle:
+      'Usá una contraseña distinta y difícil de adivinar. Vas a ver los requisitos mientras escribís.',
+    password: 'Nueva contraseña',
+    confirm: 'Confirmá la contraseña',
+    submit: 'Guardar y volver al inicio',
+    submitting: 'Guardando…'
+  },
+  requestAccepted:
+    'Si ese correo está registrado, vas a recibir un código en unos segundos.',
+  success: 'Listo. Ya podés entrar con tu nueva contraseña.',
   footerTagline: 'Tu asistente de WhatsApp para agendar citas.',
   footerRights: (year: number) => `© ${year} ${SITE_NAME}`
 } as const

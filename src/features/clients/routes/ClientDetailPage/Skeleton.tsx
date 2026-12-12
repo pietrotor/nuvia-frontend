@@ -1,18 +1,29 @@
-import { SkeletonTabsList } from '@/components/skeletons'
-import { AppointmentActivitySectionSkeleton } from '@/features/appointments/components/AppointmentActivitySection/Skeleton'
+import { DetailPanelSkeleton } from '@/components/DetailPanel/Skeleton'
+import { KeyFactsCardSkeleton } from '@/components/KeyFactsCard/Skeleton'
+
+import { CLIENT_DETAIL_GRID } from './constants'
+
+export const ClientAppointmentsSkeleton = () => (
+  <>
+    <DetailPanelSkeleton rows={1} />
+    <DetailPanelSkeleton rows={3} />
+  </>
+)
 
 /**
- * The ficha of a client while it loads. The `DetailHeader` renders outside the loading
- * branch, so what is missing is the tab bar and the summary underneath it — and the
- * summary opens on the appointments of the person, which is the shape the placeholder
- * takes.
+ * The ficha while it loads: the same cards in the same grid, so nothing jumps when the
+ * data arrives. The `DetailHeader` renders outside the loading branch.
  */
 export const ClientDetailSkeleton = () => (
-  <div className="flex flex-col gap-6">
-    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <SkeletonTabsList widths={['w-16', 'w-20', 'w-14', 'w-20']} />
+  <div className={CLIENT_DETAIL_GRID.page}>
+    <KeyFactsCardSkeleton />
+    <div className={CLIENT_DETAIL_GRID.columns}>
+      <div className={CLIENT_DETAIL_GRID.column}>
+        <ClientAppointmentsSkeleton />
+      </div>
+      <div className={CLIENT_DETAIL_GRID.column}>
+        <DetailPanelSkeleton rows={4} />
+      </div>
     </div>
-
-    <AppointmentActivitySectionSkeleton />
   </div>
 )

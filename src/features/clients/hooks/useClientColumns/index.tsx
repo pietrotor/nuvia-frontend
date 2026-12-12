@@ -1,6 +1,5 @@
 import { type TColumnDef } from 'design-system-eduno'
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
 
 import {
   IdentityCell,
@@ -40,11 +39,8 @@ export const useClientColumns = ({
           return (
             <IdentityCell
               leading={<InitialsAvatar name={row.original.name} />}
-              primary={
-                <Link to={href} className="hover:underline">
-                  {row.original.name}
-                </Link>
-              }
+              primary={row.original.name}
+              href={href}
             />
           )
         }

@@ -2,6 +2,7 @@ import { AppRoutesEnum } from '../../constants/routes'
 
 export const ROUTE_PATHS: Record<AppRoutesEnum, string> = {
   [AppRoutesEnum.LOGIN]: '/login',
+  [AppRoutesEnum.FORGOT_PASSWORD]: '/forgot-password',
   [AppRoutesEnum.UNAUTHORIZED]: '/unauthorized',
   [AppRoutesEnum.AGENDA]: '/app',
   [AppRoutesEnum.CONVERSATIONS]: '/app/conversations',
@@ -16,5 +17,6 @@ export const ROUTE_PATHS: Record<AppRoutesEnum, string> = {
   [AppRoutesEnum.USERS]: '/app/users',
   [AppRoutesEnum.BUSINESS_CONFIG]: '/app/settings',
   [AppRoutesEnum.WHATSAPP_SESSION]: '/app/settings/whatsapp',
-  [AppRoutesEnum.AGENT_TRACES]: '/app/agent-traces'
+  [AppRoutesEnum.AGENT_TRACES]: '/app/agent-traces',
+  [AppRoutesEnum.ACCOUNT]: '/app/account'
 }

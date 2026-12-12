@@ -28,6 +28,8 @@ const toFormValues = (
   if (!professional) {
     return {
       name: '',
+      specialty: '',
+      bio: '',
       weeklyHours: DEFAULT_WEEKLY_HOURS,
       isActive: true
     }
@@ -35,6 +37,8 @@ const toFormValues = (
 
   return {
     name: professional.name,
+    specialty: professional.specialty ?? '',
+    bio: professional.bio ?? '',
     weeklyHours: professional.weeklyHours,
     isActive: professional.isActive
   }
@@ -73,6 +77,8 @@ export const useProfessionalForm = ({
           id: professional.id,
           payload: {
             name: values.name.trim(),
+            specialty: values.specialty.trim() || null,
+            bio: values.bio.trim() || null,
             isActive: values.isActive
           }
         })
@@ -91,6 +97,8 @@ export const useProfessionalForm = ({
       } else {
         const created = await createMutation.mutateAsync({
           name: values.name.trim(),
+          specialty: values.specialty.trim() || null,
+          bio: values.bio.trim() || null,
           weeklyHours: values.weeklyHours
         })
 

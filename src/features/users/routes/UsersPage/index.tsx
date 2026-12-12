@@ -103,6 +103,8 @@ export const UsersPage = () => {
       sortableColumnIds={sortableColumnIds}
       isLoading={usersQuery.isLoading}
       isFetching={usersQuery.isFetching}
+      onRowClick={openEdit}
+      isRowClickable={user => user.isActive}
     >
       {drawerUser !== undefined ? (
         <UserFormDrawer user={drawerUser} onClose={closeDrawer} />

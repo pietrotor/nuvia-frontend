@@ -6,6 +6,7 @@ import {
   type ClientReminderOffset,
   CurrencyCodeEnum,
   EmojiPolicyEnum,
+  type ICategoryLexicon,
   SettingsSectionEnum
 } from '../types'
 
@@ -273,11 +274,6 @@ export const BUSINESS_CONFIG_COPY = {
     },
     faqQuestion: 'Pregunta',
     faqAnswer: 'Respuesta',
-    businessNotes: {
-      label: 'Otros datos que puede mencionar',
-      hint: 'Cosas sueltas que no llegan a ser una pregunta frecuente. Hasta 500 caracteres.',
-      placeholder: 'Hay estacionamiento sobre la calle lateral…'
-    },
     minLeadTimeHours: {
       label: '¿Con cuánta anticipación te pueden reservar?',
       hint: 'Si te escriben más sobre la hora, tu asistente les ofrece un horario más adelante.'
@@ -362,3 +358,28 @@ export const CLIENT_REMINDER_OFFSET_OPTIONS: Array<{
 ]
 
 export const MAX_CLIENT_REMINDER_OFFSETS = 3
+
+/** Mirrors the backend limit (OWNER_TEXT_LIMITS.businessDescription). */
+export const BUSINESS_DESCRIPTION_MAX_LENGTH = 4000
+
+/**
+ * The description speaks about the people the business serves, and the word for them is
+ * the business's own (cliente, clienta, paciente), so the copy takes the lexicon.
+ */
+export const buildBusinessDescriptionCopy = (lexicon: ICategoryLexicon) => ({
+  label: '¿Cómo es tu negocio?',
+  hint: 'Contale a tu asistente qué hacés, qué no hacés y con qué trabajás. Lo usa como información para responder: lo que no esté acá ni en las preguntas frecuentes, no lo inventa.',
+  placeholder:
+    'Somos un centro con estacionamiento propio. Trabajamos con cita previa…',
+  suggestionsTitle: 'Para empezar, podés responder:',
+  suggestionAriaLabel: (question: string) => `Agregar la pregunta: ${question}`,
+  suggestions: [
+    '¿Trabajan con seguros o convenios?',
+    '¿Qué marcas o equipos usan?',
+    `¿A qué ${lexicon.clientPlural} no atienden?`,
+    '¿Hay estacionamiento o cómo se llega?',
+    '¿Qué conviene saber antes de la primera visita?'
+  ],
+  counter: (current: number) =>
+    `${current} de ${BUSINESS_DESCRIPTION_MAX_LENGTH} caracteres`
+})

@@ -1,3 +1,31 @@
+/** Mirrors the backend limit (OWNER_TEXT_LIMITS.serviceDetail). */
+export const SERVICE_DETAIL_MAX_LENGTH = 2000
+
+/**
+ * Worded without the word for the person the business serves (cliente, clienta,
+ * paciente) or for the service, since those change per business and carry gender.
+ */
+export const SERVICE_DETAILS_COPY = {
+  sectionTitle: 'Lo que tu asistente puede contar',
+  sectionHint:
+    'Cuando alguien pregunte por esto, tu asistente cuenta solo lo que escribas acá, tal cual. Lo que dejes vacío no lo inventa: ofrece consultarlo con tu equipo.',
+  includes: {
+    label: '¿Qué incluye?',
+    placeholder: 'Limpieza profunda, extracción y mascarilla.'
+  },
+  excludes: {
+    label: '¿Qué no incluye?',
+    placeholder: 'No incluye peeling ni tratamientos con láser.'
+  },
+  preparation: {
+    label: '¿Qué hay que hacer antes de venir?',
+    placeholder: 'Venir sin maquillaje. Llegar 10 minutos antes.',
+    hint: 'Solo lo que indica tu negocio. Si alguien consulta por su caso personal, tu asistente te pasa la conversación.'
+  },
+  counter: (current: number) =>
+    `${current} de ${SERVICE_DETAIL_MAX_LENGTH} caracteres`
+}
+
 export const SERVICES_COPY = {
   title: 'Servicios',
   description: 'El catálogo que el agente ofrece y que se agenda desde el panel.',

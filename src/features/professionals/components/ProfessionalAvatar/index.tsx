@@ -19,7 +19,8 @@ interface IProfessionalAvatarProps {
   avatarUrl?: string | null
   /** Someone off the book: the identity tint drops to plain neutral. */
   isMuted?: boolean
-  className?: string
+  // Carries the size (`size-*`): `cn` does not resolve conflicts, so a default here would win.
+  className: string
   fallbackClassName?: string
 }
 
@@ -32,17 +33,17 @@ export const ProfessionalAvatar = ({
 }: IProfessionalAvatarProps) => {
   const imageSrc = useAuthenticatedImage(avatarUrl)
   const [brokenSrc, setBrokenSrc] = useState<string | null>(null)
-  const tint = getAvatarTint(name, isMuted)
+  const tint = getAvatarTint(isMuted)
 
   return (
-    <Avatar className={cn('size-8 ring-1 ring-inset', tint.ring, className)}>
+    <Avatar className={cn('ring-1 ring-inset', tint.ring, className)}>
       {/* The initials sit underneath the photo instead of taking turns with it. The
           `AvatarImage` of the library only appears once the picture has loaded, which
           leaves the circle empty for a frame every time one of these mounts — and on the
           agenda they mount by the dozen. */}
       <AvatarFallback
         className={cn(
-          'text-xs font-semibold',
+          'text-xs font-normal',
           tint.fallbackBg,
           tint.fallbackText,
           fallbackClassName

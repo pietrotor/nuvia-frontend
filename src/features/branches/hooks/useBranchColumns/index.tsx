@@ -10,6 +10,7 @@ import {
   StatusCell
 } from '@/components/table-cells'
 import type { CountryCode } from 'libphonenumber-js'
+import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 
 import { BRANCHES_COPY } from '../../constants'
 import type { IBranch } from '../../types'
@@ -35,9 +36,13 @@ export const useBranchColumns = ({
         minSize: 200,
         cell: ({ row }) => {
           const branch = row.original
+          const href = resolveRoutePath(AppRoutesEnum.BRANCH_DETAIL, {
+            branchId: branch.id
+          })
 
           return (
             <IdentityCell
+              href={href}
               primary={
                 <span className="inline-flex items-center gap-2">
                   <span className="truncate">{branch.name}</span>

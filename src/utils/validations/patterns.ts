@@ -15,7 +15,19 @@ export const PATTERNS = {
   hasUpperCase: /[A-Z]/,
   hasLowerCase: /[a-z]/,
   hasNumber: /\d/,
-  hasSpecialCharacter: /\W/,
+  hasSpecialCharacter: /[^A-Za-z0-9\s]/,
   breakLinesAndPoints: /[.\n]/,
-  password: /(?:(?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/
+  password:
+    /^(?=.*[A-Z])(?=.*[a-z])(?=.*(?:\d|[^A-Za-z0-9\s]))[^\r\n]+$/
 }
+
+export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MAX_LENGTH = 72
+
+export const getPasswordRequirements = (password: string) => [
+  password.length >= PASSWORD_MIN_LENGTH,
+  PATTERNS.hasUpperCase.test(password),
+  PATTERNS.hasLowerCase.test(password),
+  PATTERNS.hasNumber.test(password) ||
+    PATTERNS.hasSpecialCharacter.test(password)
+]

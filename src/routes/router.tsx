@@ -34,6 +34,21 @@ export const router = createBrowserRouter([
         }
       },
       {
+        id: AppRoutesEnum.FORGOT_PASSWORD,
+        path: 'forgot-password',
+        lazy: async () => {
+          const { ForgotPassword } = await import('@/features/auth/routes')
+          const { GuestRoute } = await import('@/features/auth/components')
+          return {
+            element: (
+              <GuestRoute redirectToId={AppRoutesEnum.AGENDA}>
+                <ForgotPassword />
+              </GuestRoute>
+            )
+          }
+        }
+      },
+      {
         id: AppRoutesEnum.UNAUTHORIZED,
         path: 'unauthorized',
         element: (
@@ -83,6 +98,19 @@ export const router = createBrowserRouter([
                     }
                   },
                   {
+                    id: AppRoutesEnum.CONVERSATIONS,
+                    path: 'conversations',
+                    lazy: async () => {
+                      const { ConversationsPage } = await import(
+                        '@/features/conversations/routes'
+                      )
+                      return { element: <ConversationsPage /> }
+                    },
+                    handle: {
+                      breadcrumb: 'Conversaciones'
+                    }
+                  },
+                  {
                     id: AppRoutesEnum.CLIENTS,
                     path: 'clients',
                     lazy: async () => {
@@ -105,7 +133,8 @@ export const router = createBrowserRouter([
                       return { element: <ClientDetailPage /> }
                     },
                     handle: {
-                      breadcrumb: 'Ficha'
+                      breadcrumb: 'Ficha',
+                      sidebarId: AppRoutesEnum.CLIENTS
                     }
                   },
                   {
@@ -144,7 +173,8 @@ export const router = createBrowserRouter([
                       return { element: <ProfessionalDetailPage /> }
                     },
                     handle: {
-                      breadcrumb: 'Ficha'
+                      breadcrumb: 'Ficha',
+                      sidebarId: AppRoutesEnum.PROFESSIONALS
                     }
                   },
                   {
@@ -170,7 +200,8 @@ export const router = createBrowserRouter([
                       return { element: <BranchNewPage /> }
                     },
                     handle: {
-                      breadcrumb: 'Nueva sucursal'
+                      breadcrumb: 'Nueva sucursal',
+                      sidebarId: AppRoutesEnum.BRANCHES
                     }
                   },
                   {
@@ -183,7 +214,8 @@ export const router = createBrowserRouter([
                       return { element: <BranchDetailPage /> }
                     },
                     handle: {
-                      breadcrumb: 'Sucursal'
+                      breadcrumb: 'Sucursal',
+                      sidebarId: AppRoutesEnum.BRANCHES
                     }
                   },
                   {
@@ -265,6 +297,19 @@ export const router = createBrowserRouter([
                     },
                     handle: {
                       breadcrumb: 'Trazas del agente'
+                    }
+                  },
+                  {
+                    id: AppRoutesEnum.ACCOUNT,
+                    path: 'account',
+                    lazy: async () => {
+                      const { AccountPage } = await import(
+                        '@/features/account/routes'
+                      )
+                      return { element: <AccountPage /> }
+                    },
+                    handle: {
+                      breadcrumb: 'Mi cuenta'
                     }
                   }
                 ]

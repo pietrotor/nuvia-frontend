@@ -1,3 +1,7 @@
+/** Mirror the backend limits (OWNER_TEXT_LIMITS.professionalSpecialty / professionalBio). */
+export const PROFESSIONAL_SPECIALTY_MAX_LENGTH = 255
+export const PROFESSIONAL_BIO_MAX_LENGTH = 2000
+
 export const PROFESSIONALS_COPY = {
   title: 'Profesionales',
   description: 'Todo el equipo del negocio y dónde atiende.',
@@ -21,6 +25,7 @@ export const PROFESSIONALS_COPY = {
       ? `Volvimos a asignarlo a ${count} sucursales.`
       : 'Volvimos a asignarlo a la sucursal.',
   deactivate: 'Desactivar',
+  actionsMenu: 'Acciones del profesional',
   reactivate: 'Reactivar',
   deactivateQuestion: (name: string) =>
     `¿Desactivar «${name}» en todo el negocio? Ya no se va a ofrecer para citas nuevas en ninguna sucursal.`,
@@ -72,6 +77,15 @@ export const PROFESSIONALS_COPY = {
   },
   fields: {
     name: 'Nombre',
+    specialty: 'Especialidad',
+    specialtyHint: 'Opcional. Tu asistente la menciona al presentar al equipo.',
+    specialtyPlaceholder: 'Dermatología',
+    bio: 'Presentación',
+    bioHint:
+      'Opcional. Una presentación corta que tu asistente puede compartir si le preguntan por esta persona. Lo que no escribas, no lo inventa.',
+    bioPlaceholder: 'Atiende desde 2015 y se especializa en piel sensible.',
+    bioCounter: (current: number) =>
+      `${current} de ${PROFESSIONAL_BIO_MAX_LENGTH} caracteres`,
     weeklyHours: 'Horario semanal',
     isActive: 'Activo',
     photo: 'Foto',
@@ -87,25 +101,92 @@ export const PROFESSIONALS_COPY = {
   loadingDetail: 'Cargando la ficha…',
   detailLoadError: 'No pudimos cargar la ficha.',
   historyLoadError: 'No pudimos cargar el historial de citas.',
-  historyEmptyTitle: 'Todavía no hay citas',
+  historyEmptyTitle: 'Todavía no tiene citas pasadas',
   historyEmptyDescription:
-    'Cuando atienda, acá vas a ver lo que viene y lo que ya pasó.',
+    'Acá vas a ver cada cita atendida, plantón o cancelación.',
+  /**
+   * Two jobs, two tabs: what happens day to day, and what is configured once and left
+   * alone. Anything read often belongs in the summary, not behind a tab.
+   */
   tabs: {
     summary: 'Resumen',
-    appointments: 'Citas',
-    services: 'Servicios',
-    schedule: 'Horarios',
-    notifications: 'Avisos'
+    settings: 'Ajustes'
   },
   detail: {
-    schedule: 'Horario en la sucursal',
-    week: 'Semana',
     viewInAgenda: 'Ver en agenda',
     closed: 'Cerrado',
     noAssignment:
       'No está asignada a la sucursal activa, así que todavía no tiene horario acá.',
+    facts: {
+      today: 'Hoy',
+      upcoming: 'Por venir',
+      attended: 'Atendidas'
+    },
+    todayOff: 'No atiende',
+    todayOffDetail: 'Hoy no tiene turno',
+    inactiveDetail: 'Está fuera de la agenda',
+    todayLoad: (appointments: number) => {
+      if (appointments === 0) return 'Sin citas hoy'
+      if (appointments === 1) return '1 cita hoy'
+
+      return `${appointments} citas hoy`
+    },
+    nextAt: (when: string) => `Próxima: ${when}`,
+    nothingBooked: 'Nada agendado',
+    noShows: (count: number) =>
+      count === 1 ? '1 plantón' : `${count} plantones`,
+    noNoShows: 'Sin plantones',
+    week: 'Horario semanal',
+    weekAt: (branch: string) => `En ${branch}`,
+    editSchedule: 'Editar',
     services: 'Servicios que realiza',
+    servicesHint: 'Se asignan desde el catálogo de servicios.',
+    openCatalog: 'Ver catálogo',
     noServices: 'Todavía no tiene servicios asignados.',
+    notices: {
+      title: 'Avisos por WhatsApp',
+      none: 'No recibe avisos cuando le reservan, reagendan o cancelan una cita.',
+      configure: 'Configurar avisos',
+      manage: 'Gestionar'
+    },
+    calendar: {
+      title: 'Google Calendar',
+      none: 'Las citas de esta cuenta no se copian a ningún calendario. Conectá un Gmail y cada cita nueva, reagendada o cancelada aparece sola en su calendario.',
+      connect: 'Conectar Google Calendar',
+      reconnect: 'Reconectar',
+      disconnect: 'Desconectar',
+      active: 'Sincronizando',
+      needsReconnect: 'Hay que reconectar',
+      needsReconnectHint:
+        'Google ya no acepta el acceso guardado, así que las citas nuevas no llegan a su calendario. Reconectá la cuenta para retomarlas.',
+      oneWay:
+        'Solo va de Nuvi a Google: lo que se cambie en el calendario no modifica las citas.',
+      disconnectQuestion:
+        '¿Desconectar Google Calendar? Las citas dejan de copiarse. Los eventos que ya están en el calendario se quedan como están.',
+      disconnectConfirm: 'Sí, desconectar',
+      disconnected: 'Desconectamos Google Calendar.',
+      connected:
+        'Google Calendar quedó conectado. Las citas de los próximos días ya se están copiando.',
+      loadError: 'No pudimos cargar el estado de Google Calendar.',
+      loading: 'Cargando Google Calendar…',
+      readOnlyHint: 'Solo la dueña puede conectar o desconectar el calendario.',
+      errors: {
+        access_denied:
+          'No se conectó: cancelaste el permiso en Google. Podés intentarlo de nuevo cuando quieras.',
+        invalid:
+          'No pudimos completar la conexión. Volvé a empezar desde el botón de conectar.',
+        CALENDAR_AUTHORIZATION_INVALID:
+          'El permiso de Google caducó antes de terminar. Volvé a conectar.',
+        CALENDAR_SCOPE_NOT_GRANTED:
+          'Falta el permiso para crear eventos en el calendario. En la pantalla de Google dejá marcada esa casilla.',
+        CALENDAR_REFRESH_TOKEN_MISSING:
+          'Google no entregó un acceso duradero. Quitá el acceso de Nuvi en tu cuenta de Google y conectá de nuevo.',
+        CALENDAR_NOT_CONFIGURED:
+          'La conexión con Google todavía no está habilitada en este entorno.',
+        fallback:
+          'No pudimos conectar Google Calendar. Volvé a intentar en un momento.'
+      } as Record<string, string>
+    },
     serviceWindows: 'Horarios por servicio',
     serviceWindowsDescription:
       'Opcional. Por defecto ofrece cada servicio en todo su horario. Activá un horario personalizado solo si en esta sucursal lo da en franjas distintas (por ejemplo, masajes de mañana y depilación de tarde).',
@@ -117,25 +198,9 @@ export const PROFESSIONALS_COPY = {
     serviceWindowSaved: 'Guardamos el horario de ese servicio.',
     serviceWindowRemoved: 'Volvió al horario completo para ese servicio.',
     serviceWindowsLoading: 'Cargando horarios por servicio…',
-    record: 'Balance de citas',
-    activity: 'Actividad',
     noUpcomingTitle: 'No tiene citas por venir',
     noUpcomingDescription:
-      'Cuando le agenden, su próxima cita va a aparecer acá.',
-    /**
-     * The one line of the header: what she is doing today. The week and the catalogue are
-     * right underneath, so repeating them here would spend the only line on a fact the
-     * page already gives. `null` while the day is still being counted — a wrong "0 citas"
-     * is worse than no number at all.
-     */
-    todayMeta: (shift: string, appointments: number | null) => {
-      if (appointments === null) return `Hoy ${shift}`
-
-      const load = appointments === 1 ? '1 cita' : `${appointments} citas`
-
-      return `Hoy ${shift} · ${load}`
-    },
-    todayClosedMeta: 'Hoy no atiende'
+      'Cuando le agenden, su próxima cita va a aparecer acá.'
   },
   notifications: {
     title: 'Avisos de citas',
@@ -147,6 +212,8 @@ export const PROFESSIONALS_COPY = {
     displayName: 'Nombre',
     phone: 'WhatsApp',
     phoneHint: 'Elegí el país y escribí el número local.',
+    formTitleAdd: 'Agregar un número',
+    formTitleChange: 'Cambiar el número',
     save: 'Guardar número',
     saved: 'Guardamos el número de avisos.',
     disable: 'Dejar de avisar',

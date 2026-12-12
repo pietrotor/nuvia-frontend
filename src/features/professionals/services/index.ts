@@ -6,3 +6,6 @@ export { useUpsertProfessionalNotification } from './useUpsertProfessionalNotifi
 export { useDisableProfessionalNotification } from './useDisableProfessionalNotification'
 export { useCreateProfessional } from './useCreateProfessional'
 export { useUpdateProfessional } from './useUpdateProfessional'
+export { useProfessionalCalendarConnection } from './useProfessionalCalendarConnection'
+export { useStartProfessionalCalendarConnection } from './useStartProfessionalCalendarConnection'
+export { useDisconnectProfessionalCalendarConnection } from './useDisconnectProfessionalCalendarConnection'

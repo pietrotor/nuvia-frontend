@@ -14,7 +14,10 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <ThemeProvider
         theme={{
-          primaryColor: '#14B8A6'
+          primaryColor: '#14B8A6',
+          canvasColor: '#F3F8F7',
+          neutralColor: '#14B8A6',
+          highlightColor: '#F6A67A'
         }}
       >
         <Suspense fallback={<AppPageLoader />}>

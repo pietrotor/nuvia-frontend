@@ -1,16 +1,10 @@
-import {
-  Badge,
-  Button,
-  ChevronRight,
-  Pencil,
-  RefreshCw,
-  Trash2
-} from 'design-system-eduno'
+import { Badge, Button, ChevronRight, RefreshCw } from 'design-system-eduno'
 import { Link } from 'react-router-dom'
 
 import { BranchIcon } from '@/components/BranchIcon'
 import { BranchTag } from '@/components/BranchTag'
 import { StatusBadge } from '@/components/StatusBadge'
+import { RowActions } from '@/components/table-cells'
 import { WeekStrip } from '@/components/WeekStrip'
 import { AppRoutesEnum, resolveRoutePath } from '@/utils'
 import { cn } from '@/utils/cn'
@@ -211,24 +205,13 @@ export const ProfessionalRow = ({
         />
       </div>
 
-      <div className="col-span-2 flex items-center justify-end gap-2 2xl:col-span-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="relative z-10 min-h-11"
-          onClick={onEdit}
-        >
-          <Pencil className="size-4" />
-          {PROFESSIONALS_COPY.card.edit}
-        </Button>
-
+      <div className="relative z-10 col-span-2 flex items-center justify-end gap-2 2xl:col-span-1">
         {showReactivate ? (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="relative z-10 min-h-11"
+            className="min-h-11"
             disabled={isReactivating}
             isLoading={isReactivating}
             onClick={onReactivate}
@@ -236,18 +219,16 @@ export const ProfessionalRow = ({
             {!isReactivating ? <RefreshCw className="size-4" /> : null}
             {PROFESSIONALS_COPY.reactivate}
           </Button>
-        ) : professional.isActiveInScope ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="relative z-10 min-h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={onDeactivate}
-          >
-            <Trash2 className="size-4" />
-            {PROFESSIONALS_COPY.deactivate}
-          </Button>
         ) : null}
+
+        <RowActions
+          menuLabel={PROFESSIONALS_COPY.actionsMenu}
+          editLabel={PROFESSIONALS_COPY.card.edit}
+          onEdit={onEdit}
+          deactivateLabel={PROFESSIONALS_COPY.deactivate}
+          onDeactivate={onDeactivate}
+          canDeactivate={professional.isActiveInScope && !showReactivate}
+        />
 
         <ChevronRight
           aria-hidden
