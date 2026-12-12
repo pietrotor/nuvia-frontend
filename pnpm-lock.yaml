@@ -24,8 +24,8 @@ dependencies:
     specifier: ^1.6.20
     version: 1.6.20
   design-system-eduno:
-    specifier: ^1.7.0
-    version: 1.7.0(@types/react-dom@19.2.4)(@types/react@19.2.18)(react-dom@19.2.8)(react-router-dom@7.18.2)(react@19.2.8)(tailwindcss@3.4.19)
+    specifier: ^1.8.0
+    version: 1.8.0(@types/react-dom@19.2.4)(@types/react@19.2.18)(react-dom@19.2.8)(react-router-dom@7.18.2)(react@19.2.8)(tailwindcss@3.4.19)
   framer-motion:
     specifier: ^12.23.24
     version: 12.43.0(react-dom@19.2.8)(react@19.2.8)
@@ -2781,8 +2781,8 @@ packages:
     engines: {node: '>=6'}
     dev: false
 
-  /design-system-eduno@1.7.0(@types/react-dom@19.2.4)(@types/react@19.2.18)(react-dom@19.2.8)(react-router-dom@7.18.2)(react@19.2.8)(tailwindcss@3.4.19):
-    resolution: {integrity: sha512-qt7nlSf2DG7m5X7tXJoNVOLrN+tgrePxOfCYhj+sP2w/qQTa6dyPaVPHO5fWUhRTk2TZ9VP4wYKHNwmqOn1GOQ==}
+  /design-system-eduno@1.8.0(@types/react-dom@19.2.4)(@types/react@19.2.18)(react-dom@19.2.8)(react-router-dom@7.18.2)(react@19.2.8)(tailwindcss@3.4.19):
+    resolution: {integrity: sha512-RWv1BXZlHPxUZYgbvbNfKU6AaT3rK20UhGs3PbEWD6xbDq5BTXq9bTV5I5t9OBO05koXFYY1L0S6u8z2rEHhpw==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
